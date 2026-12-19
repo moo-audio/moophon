@@ -35,8 +35,13 @@ Each program is made for one job and is ready to play. A new instance starts on 
 | 23 | Hesperides Pad | poly pad | POLY on, slow attack and release, slow filter breathing, ensemble, big hall |
 | 24 | Aether Bloom | poly evolving pad | POLY on, VCO 2 a fifth up; each chord blooms open over 4 s, its tone turns over 4 bars, its space breathes against that |
 | 25 | Selene Glass | poly glassy FM keys | POLY on, FM with VCO 2 an octave and a fifth up, bright on the strike and softening, a slow detune shimmer |
-| 26 | Erebus Barber | drone | a fifth, an endless phaser, random drift on WAVE |
-| 27 | Init | blank starting point | defaults |
+| 26 | Iris Keys | poly electric keys | POLY on, soft square with a triangle an octave up, a tine-like strike that settles, a free ~4.5 Hz tremolo on VCA, chorus, soft room |
+| 27 | Nereid Tide | poly floating pad | POLY on, saws an octave apart through a resonant filter (42), slow attack and release, phaser, cloud reverb |
+| 28 | Helios Gate | poly rhythmic chords | POLY on, hold a chord: a 16-step STEP pattern on VCA (negative level) chops it in 1/16s and darkens the shut steps, ensemble, dotted-1/8 ping-pong |
+| 29 | Morpheus Tape | poly lo-fi keys | POLY on, soft square, a random tape wow on pitch (~15 cents) and a flutter between the VCOs, light crush, soft room |
+| 30 | Pegasus Brass | poly brass | POLY on, two saws, a filter envelope that swells open on each chord (velocity makes it blare), delayed vibrato, ensemble, hall |
+| 31 | Erebus Barber | drone | a fifth, an endless phaser, random drift on WAVE |
+| 32 | Init | blank starting point | defaults |
 
 Sources for the recipes: Sound On Sound "Creating usable synth bass" and "Synth Secrets"; Syntorial's 303 bassline tutorial; MusicRadar tutorials on reese, acid and analogue-style kicks; the Steinberg HALion preset guideline (levels, naming, mod wheel on every preset).
 
@@ -69,6 +74,11 @@ Every program moves on its own, the way a finished part in a track does. Most of
 | Hesperides Pad | slow filter breathing, slow wave motion like pulse-width modulation, drift |
 | Aether Bloom | the 4 s bloom on each chord; wave and resonance over 4 bars; space and VCO 2 detune in dotted whole notes |
 | Selene Glass | a brighter, grittier strike that softens; VCO 2 shimmers slowly; the filter over 2 bars |
+| Iris Keys | the tremolo; the filter wanders over 2 bars; drift |
+| Nereid Tide | the cutoff floats on a slow chaos LFO, never the same twice; resonance and wave follow a lagged random; the phaser and VCO 2 swell over 4 bars |
+| Helios Gate | the 16-step chop and its filter accents in tempo; the wave over 4 bars; the echo swells over 2 bars |
+| Morpheus Tape | the random wow and the flutter between the VCOs; a 1-bar filter sway |
+| Pegasus Brass | the swell on each chord; delayed vibrato; a 1-bar filter breath from each chord; drift |
 | Erebus Barber | the endless phaser and a random wave drift |
 
 M3 carries the analogue drift in most programs, so M1 and M2 stay free for your own modulation where only M1 is used.
