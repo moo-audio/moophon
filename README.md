@@ -89,6 +89,21 @@ The screen text is drawn in a pixel font as film-strip pictures, because the MPC
 
     py ../sdk/mpcsdk/tools/build.py . --desktop
 
+## Known limitations
+
+Both are on the MPC's side (its firmware), not in MooPhon, and are reported to the SDK:
+
+- **MPE from the MPC's own pads is only partly there.** On an MPC Live III (MPC OS 3.11) the pads send external
+  plugins note on / off and polyphonic aftertouch only: no per-note X / Y position, so Slide and per-note bend do not
+  arrive from the pads ([SDK issue #9](https://github.com/inmusic-software/mpc-plugin-builder-sdk/issues/9)). Press
+  still works, because MooPhon follows the pads' polyphonic aftertouch as well as MPE pressure. An external MPE
+  controller sends full MPE through the MPC, but that has not been tested yet.
+- **Drop-down lists show blank items.** The MPC's menu overlay opens with empty rows for an external plugin's choice
+  lists ([SDK issue #14](https://github.com/inmusic-software/mpc-plugin-builder-sdk/issues/14)). As a workaround
+  MooPhon uses no drop-down lists: a tap or double tap on a choice opens the MPC's big knob instead, which names the
+  current choice and steps through them; the type buttons step to the next choice on a tap, and MPE ZONE flips on a
+  tap.
+
 ## Install
 
 MooPhon runs on standalone MPCs with MPC OS 3.10.1 or later. Turn on External plugins first: Preferences >
