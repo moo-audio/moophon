@@ -35,7 +35,7 @@ step sequencer, MPE, MPC plugin, MPC Live III, MPC One, standalone MPC, Akai MPC
 
 - **Oscillators:** two VCOs mixed by one WAVE control that morphs through seven combinations: FM, TRI 2, SQR+TRI, SQR, SQR+SAW, SAW 2 and SAW+SAW. TUNE 2 tunes VCO2 from 0 to +2 octaves.
 - **Filter:** a 24 dB self-oscillating ladder low-pass with audio-rate FM from VCO2. The filter and amp envelopes each have a TIME control that scales all four stages.
-- **Modulators:** M1 to M3. Each is an LFO, ENV, RANDOM or STEP source, with two sync settings: KEY (restart with each note) and SYNC (rates as note values). Each reaches ten fixed destinations plus three custom targets. In mono, a free-running modulator sent to VCA can open it without a note (a drone); one with KEY on plays from the note only, so a keyed gate or step pattern on VCA is silent until a key is down.
+- **Modulators:** M1 to M3. Each is an LFO, ENV, RANDOM or STEP source, with two sync settings: KEY (restart with each note) and SYNC (rates as note values). Each reaches ten fixed destinations plus three custom targets. A STEP sequence sent to pitch (CV, CV1, CV2) plays notes: EDIT picks a step, NOTE sets it in whole semitones (+7 is a fifth up), and RANGE sets the highest note a step can reach (+12 is an octave, +24 two). Turn NOTE all the way down for a rest (--): that step plays no note. A step melody always starts from step 1 with the note and plays only while it sounds (so there is no KEY button for it); a STEP sent elsewhere keeps KEY as a choice, so with KEY off a filter or VCA pattern runs on through the notes instead of restarting. A small dim number on the bottom line follows the step playing now, with the semitones it plays beside it (6 +7). A modulator sent to VCA shapes the note while it sounds and never makes a sound on its own, with KEY on or off.
 - **Effects:** three slots. FX1 is a high-pass filter (HPF, ahead of the distortion) plus six distortions. FX2 is chorus, ensemble, flanger, barber-pole phaser or a granular pitch shifter. SPACE (the reference's third slot) is delay, ping-pong, large or soft reverb, or a cloud reverb.
 - **Expression:** MPE, with Press and Slide each sent to a destination you choose.
 - **Poly:** the POLY button switches between mono (last-note priority, legato, glide) and six voices. In poly the modulators and effects are shared; each voice has its own oscillators, filter, envelopes and MPE expression.
@@ -127,6 +127,7 @@ drives and restart the MPC. MooPhon is an instrument: it does not run on the MPC
 
 | Version | Where | MPC version | Date |
 |---|---|---|---|
+| 1.1.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.0.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-19 |
 
 Gen1 MPCs (MPC One, Live, Live II, X, Force) load the 32-bit build, which was built and tested in the SDK's host

@@ -297,7 +297,9 @@ FX_NAMES = {
 }
 M_SOURCES = ["LFO", "ENV", "RANDOM", "STEP"]
 M_NAMES = [["RATE", "WAVE", "FADE", "DEST", "LVL"], ["A", "D/R", "S", "DEST", "LVL"],
-           ["RATE", "LAG", "PROB", "DEST", "LVL"], ["#", "STEP", ">LVL", "DEST", "LVL"]]
+           ["RATE", "LAG", "PROB", "DEST", "LVL"], ["STEPS", "EDIT", "VALUE", "DEST", "LVL"]]
+# STEP with DEST on pitch (CV, CV1, CV2): the edited step is a NOTE inside a RANGE, both in whole semitones
+M_NAMES_PITCH = M_NAMES[:3] + [["STEPS", "EDIT", "NOTE", "DEST", "RANGE"]]
 DESTS = ["CV", "CV1", "CV2", "WAVE", "CUT", "VCA", "FX1", "FFM", "FX2", "SPACE", "C1", "C2", "C3"]
 DEST_IDS = ["CV", "CV1", "CV2", "WAVE", "CUT", "VCA", "FX1", "FFM", "FX2", "SPACE", "1", "2", "3"]
 FX_SHOWN = {"FX1": "FX1", "FX2": "FX2", "FX3": ""}             # SPACE's header is the effect's name alone
@@ -348,8 +350,10 @@ CYCLE = {   # the type a "cycle" button steps, its "Next" press parameter, the n
 def mod_buttons(m):
     # SYNC only where the source has a free rate: LFO (0) and RANDOM (2). ENV has no rate; STEP always runs in 1/16s.
     src = "M%d Source" % m
+    # KEY everywhere but a STEP that plays notes (any CV, CV1, CV2 level: the plugin's M1..M3 Notes): that one is
+    # always KEY, so the button is not there
     return [("cycle", "M%d" % m, None), ("toggle", "M%d BPM Sync" % m, "SYNC", [(src, 0, 0, 4), (src, 2, 2, 4)]),
-            ("toggle", "M%d Key Sync" % m, "KEY")]
+            ("toggle", "M%d Key Sync" % m, "KEY", [(src, 0, 2, 4), [(src, 3, 3, 4), ("M%d Notes" % m, 0, 0, 2)]])]
 
 
 NONE3 = [None, None, None]
@@ -435,6 +439,28 @@ def build_oled_assets():
     add("wave", strip(cw, ch, [["TRI", "SQR", "25%", "TRAP", "CHAOS"][min(4, int(i / 100.0 * 4.999))] for i in range(101)], big=False, **tall), 101)
     add("dest", strip(cw, ch, DESTS, big=False, **tall), 13)
     add("lvl", strip(cw, ch, [str(i - 100) for i in range(201)], **tall), 201)
+    # a STEP modulator going to pitch plays notes: its LVL reads as RANGE, the whole semitones of a full step (at
+    # DEPTH 100), its VALUE as NOTE (below), the semitones the edited step plays; rounded as the engine
+    # rounds them (half away from zero)
+    semis = lambda x: ("%+d" % x) if x else "0"
+    rnd = lambda x: int(math.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)
+    add("lvlsemi", strip(cw, ch, [semis(rnd((i - 100) * 0.24)) for i in range(201)], **tall), 201)
+    # NOTE: one strip per RANGE r (-24..+24), bound to VALUE: |r| + 2 frames, frame k = round(VALUE / 100 x (|r| + 1)):
+    # frame 0 a rest ("--", no note), frame k the note k - 1 semitones away, as the engine plays it (at DEPTH 100);
+    # bound to VALUE, so the MPC's knob overlay reads VALUE
+    for r in range(-24, 25):
+        add("note%d" % (r + 24), strip(cw, ch, ["--"] + [semis(k if r >= 0 else -k) for k in range(abs(r) + 1)], **tall),
+            abs(r) + 2)
+    # a STEP modulator's playing step, a small dim number on the bottom line where SYNC would be (STEP has no SYNC)
+    add("steppos", pos_strip(SLOTS[1][1]), 16)
+    # with DEST on pitch: the step on the left of the middle, the semitones it plays on the right ("6 +7")
+    sw = SLOTS[1][1]
+    add("stepposl", pos_strip(sw // 2 - 2, align="r"), 16)
+    # between them, in the middle of a 3-pixel gap: one dim dot at the digits' mid height, so "6 +2" reads as two
+    _d = Oled(1, 9)
+    _d.px(0, 4)
+    add("stepdot", _dim(_d.render()), 1)
+    add("playnote", pos_strip(sw - sw // 2 - 1, texts=[semis(i - 24) for i in range(49)] + ["--"], align="l"), 50)
     add("bend", strip(cw, ch, [str(i) for i in range(1, 13)], **tall), 12)
     # rates and times that follow a SYNC button: the same control, shown free (Hz, ms) or as a note value
     def hz(t):
@@ -470,6 +496,7 @@ def build_oled_assets():
     for m in (1, 2, 3):
         add("hdr_M%d" % m, strip(HALF, HDR_H, ["M%d %s" % (m, t) for t in M_SOURCES], big=False, align="l", sx=2, sy=2), 4)
     add("names_M", names_strip(M_NAMES, HALF), 4)
+    add("names_Mp", names_strip(M_NAMES_PITCH, HALF), 4)
     # the bottom line: one name per white button: a toggle's name in an inverted box while it is on, a choice
     # button's current choice in an outline box with a small triangle (it opens a list)
     for row in BUTTONS.values():
@@ -524,6 +551,30 @@ def env_strip(key):
     out = Image.new("RGBA", (w * PX, ENV_H * PX * n))
     for i, fr in enumerate(frames):
         out.paste(fr, (0, i * ENV_H * PX))
+    return out
+
+
+def _dim(im, dim=0.45):
+    """An OLED picture at half light, as the step read-outs are drawn."""
+    a = np.array(im)
+    lit = a[..., :3].max(axis=2) > 40
+    a[lit, :3] = (a[lit, :3].astype(np.float32) * dim).astype(np.uint8)
+    return Image.fromarray(a, "RGBA")
+
+
+def pos_strip(w, dim=0.45, texts=None, align="c"):
+    """Small digits at half light on a white button's name line: by default the running step, 1..16, centred;
+    align "r" / "l" puts them against the right / left edge."""
+    texts = texts or [str(k + 1) for k in range(16)]
+    out = Image.new("RGBA", (w * PX, 9 * len(texts) * PX))
+    for k, t in enumerate(texts):
+        d = Oled(w, 9)
+        tw = Oled.width(t)
+        d.text({"c": int(round((w - tw) / 2.0)), "r": w - tw, "l": 0}[align], 2, t)
+        f = np.array(d.render())
+        lit = f[..., :3].max(axis=2) > 40
+        f[lit, :3] = (f[lit, :3].astype(np.float32) * dim).astype(np.uint8)
+        out.paste(Image.fromarray(f, "RGBA"), (0, k * 9 * PX))
     return out
 
 
@@ -1659,8 +1710,8 @@ def main():
             if len(slot) > 3:
                 if len(slot[3]) > 1:           # shown for any of several ranges: one copy per range
                     return [c for rg in slot[3] for c in slot_entries(i, slot[:3] + ([rg],))]
-                cp, c0, c1, cn = slot[3][0]
-                cond = "RangedEnabling/%d/%d/%d/%s" % (c0, c1, cn, P[cp])
+                rg = slot[3][0]                # one range, or a list of them that must all hold
+                cond = ["RangedEnabling/%d/%d/%d/%s" % (c0, c1, cn, P[cp]) for cp, c0, c1, cn in (rg if isinstance(rg, list) else [rg])]
             sx, sw = SLOTS[i]
             zx, zy, zw, zh = zone(i)
             r = BTN_R + LAMP_PAD
@@ -1704,7 +1755,12 @@ def main():
                     m = "M%d" % arg
                     src, dest = P[m + " Source"], P[m + " Dest"]
                     e.append(img("hdr" + m, "hdr_" + m, ox(COLS[o][0]), oy(HDR_Y), HALF * PX, HDR_H * PX, src))
-                    e.append(img("names" + m, "names_M", ox(COLS[o][0]), oy(NAMES_Y), HALF * PX, 7 * PX, src))
+                    pitchd = "RangedEnabling/0/2/13/" + dest
+                    e.append(img("names" + m, "names_M", ox(COLS[o][0]), oy(NAMES_Y), HALF * PX, 7 * PX, src,
+                                 "RangedEnabling/0/2/4/" + src))
+                    e.append(img("names" + m, "names_M", ox(COLS[o][0]), oy(NAMES_Y), HALF * PX, 7 * PX, src,
+                                 [ie(3, 4, src), "RangedEnabling/3/12/13/" + dest]))
+                    e.append(img("names" + m, "names_Mp", ox(COLS[o][0]), oy(NAMES_Y), HALF * PX, 7 * PX, src, [ie(3, 4, src), pitchd]))
                     p1, p2, p3 = P[m + " P1"], P[m + " P2"], P[m + " P3"]
                     # RATE / A / RATE / # (steps) ...: the columns follow the source
                     # RATE (LFO, RANDOM): Hz free, a note value with SYNC; A (ENV): plain
@@ -1718,12 +1774,31 @@ def main():
                     e += column(o + 1, "plain", p2, "RangedEnabling/1/2/4/" + src)
                     e += column(o + 1, "sixteen", p2, ie(3, 4, src))
                     e += column(o + 2, "bip", p3, ie(0, 4, src))
-                    e += column(o + 2, "plain", p3, "RangedEnabling/1/3/4/" + src)
+                    e += column(o + 2, "plain", p3, "RangedEnabling/1/2/4/" + src)
+                    # STEP: VALUE is the edited step; with DEST on CV, CV1 or CV2 it reads as a NOTE (+7)
+                    e += column(o + 2, "plain", p3, [ie(3, 4, src), "RangedEnabling/3/12/13/" + dest])
+                    for r in range(49):                           # NOTE: the picture for this RANGE, bound to VALUE
+                        e += column(o + 2, "note%d" % r, p3, [ie(3, 4, src), "RangedEnabling/0/2/13/" + dest,
+                                                              ie(r, 49, P[m + " Range"])])
                     e += [fader(o, p1), fader(o + 1, p2), fader(o + 2, p3)]
                     e += [img("val%d" % (o + 3), "dest", ox(COLS[o + 3][0]), oy(VAL_Y), COLW * PX, VAL_H * PX, dest), fader(o + 3, dest),
                           value_tap(o + 3, dest)]
+                    # STEP: the playing step runs on the bottom line, in SYNC's place (no lamp there under STEP)
+                    sx, sw = SLOTS[3 * half + 1]
+                    pitch = "RangedEnabling/0/2/13/" + dest           # DEST on CV, CV1, CV2: the step and its semitones
+                    e.append(img("pos" + m, "steppos", ox(sx), oy(STAT_Y), sw * PX, 9 * PX, P[m + " Pos"],
+                                 [ie(3, 4, src), "RangedEnabling/3/12/13/" + dest]))
+                    e.append(img("posl" + m, "stepposl", ox(sx), oy(STAT_Y), (sw // 2 - 2) * PX, 9 * PX, P[m + " Pos"],
+                                 [ie(3, 4, src), pitch]))
+                    e.append(img("dot" + m, "stepdot", ox(sx + sw // 2 - 1), oy(STAT_Y), PX, 9 * PX, None, [ie(3, 4, src), pitch]))
+                    e.append(img("play" + m, "playnote", ox(sx + sw // 2 + 1), oy(STAT_Y), (sw - sw // 2 - 1) * PX, 9 * PX,
+                                 P[m + " Play Note"], [ie(3, 4, src), pitch]))
                     for k, did in enumerate(DEST_IDS):            # LVL: the level of the chosen DEST
-                        e += col(o + 4, "lvl", P["%s>%s" % (m, did)], ie(k, 13, dest))
+                        if k <= 2:                                # pitch: in semitones under STEP
+                            e += col(o + 4, "lvl", P["%s>%s" % (m, did)], [ie(k, 13, dest), "RangedEnabling/0/2/4/" + src])
+                            e += col(o + 4, "lvlsemi", P["%s>%s" % (m, did)], [ie(k, 13, dest), ie(3, 4, src)])
+                        else:
+                            e += col(o + 4, "lvl", P["%s>%s" % (m, did)], ie(k, 13, dest))
                 elif kind == "fx":
                     fx = "FX%d" % arg
                     t = P[FX_PARAM[fx] + " Type"]

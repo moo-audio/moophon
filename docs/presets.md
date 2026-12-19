@@ -83,5 +83,6 @@ WAVE in the FM ones, to SPACE MIX in the rumble and the drone (pressing floods t
 alone while MPE is on: turning MPE on with the MPE tab's ON (or by the MPC) also turns MPE Parameter Lock on.
 
 Step sequences: hold one key and the STEP modulator plays a 16-step line above it at 1/16 of the MPC's tempo,
-restarting with each key; the steps are on the M1 / M2 tab (# steps, STEP to pick one, >LVL its height; a CV
-level of 100 makes 100 % a step of 24 semitones).
+restarting with each key; the steps are on the M1 / M2 tab (STEPS how many, EDIT to pick one, NOTE its pitch in
+semitones, RANGE the semitones of the highest note: +24 at a CV level of 100, +12 at 50). Every built-in
+sequence plays whole semitones as written.

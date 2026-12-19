@@ -6,8 +6,10 @@
 //   LFO     P1 RATE, P2 WAVE (TRI, SQR, 25%, TRAP, CHAOS), P3 FADE (-100 fade out .. +100 fade in; -100 = one shot)
 //   ENV     P1 A, P2 D/R, P3 S                         (single shot, triggered by each new note)
 //   RANDOM  P1 RATE, P2 LAG, P3 PROB
-//   STEP    P1 # (1..16 steps), P2 STEP (step being edited, UI only), P3 ->LVL (UI only; the step values are their
-//           own parameters). Steps advance on 16th notes of the host tempo and restart with each new note.
+//   STEP    P1 STEPS (1..16), P2 EDIT (the step being edited, UI only), P3 VALUE (UI only; the step values are their
+//           own parameters). Steps advance on 16th notes of the host tempo and, with KEY, restart with each new
+//           note. The plugin holds them (hold()) while nothing plays, and a STEP sent to pitch is always KEY and
+//           runs only while a voice sounds (the plugin's readSettings / runModulators).
 // Sync: FREE, KEY (restart with each new note), BPM (rates are note divisions), BPM KEY.
 //
 // Runs at control rate: tick() advances by n samples and returns the output (LFO / RANDOM -1..1, ENV / STEP 0..1).
@@ -54,7 +56,7 @@ public:
         if (sync == Key || sync == BpmKey) { phase_ = 0.0f; }
         fadeT_ = 0.0f; oneShotDone_ = false;
         env_.noteOn();
-        stepIdx_ = 0; stepPhase_ = 0.0;
+        if (sync == Key || sync == BpmKey) { stepIdx_ = 0; stepPhase_ = 0.0; }   // STEP with KEY off runs on
     }
     void release() { env_.noteOff(); }
 
@@ -124,6 +126,8 @@ public:
 
     float output() const { return out_; }
     int currentStep() const { return stepIdx_; }
+    // STEP with nothing playing: the sequence stands on its step (it moves only while something sounds)
+    float hold(const float* steps) { if (steps) out_ = steps[stepIdx_ < kMaxSteps ? stepIdx_ : 0]; return out_; }
 
     static int numSteps(float p1) { return 1 + mpc::clamp((int)std::floor(p1 * 15.0f + 0.5f), 0, kMaxSteps - 1); }
     static int stepIndex(float p2) { return mpc::clamp((int)std::floor(p2 * 15.0f + 0.5f), 0, kMaxSteps - 1); }

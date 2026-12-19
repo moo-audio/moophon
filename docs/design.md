@@ -50,17 +50,31 @@ Each has one SOURCE (LFO / ENV / RANDOM / STEP), three source controls, and a le
 | LFO | RATE | WAVE (TRI, SQR, 25%, TRAP, CHAOS) | FADE (-100..100; -100 = one shot) |
 | ENV | A | D/R | S |
 | RANDOM | RATE | LAG | PROB |
-| STEP | # (steps) | STEP (step being edited) | ->LVL (that step's value) |
+| STEP | STEPS (1..16) | EDIT (the step being edited) | VALUE (that step's value; NOTE with DEST on pitch) |
 
 - Destinations: CV, CV1, CV2, WAVE, CUT, VCA, FX1, FFM, FX2, SPACE, and 3 custom targets chosen from the target
   list (resonance, HPF, ENV level, ENV times, FX parameters, other modulators' levels and rates) [doc].
 - LVL: -100..100; for CV/CV1/CV2 0..24 semitones in 0.1 steps below 1 [doc].
 - Sync: FREE / KEY / BPM / BPM KEY for LFO and RANDOM [doc]. STEP runs at the sequencer division [doc].
 - A modulator may target the previous modulator's levels and rate, never itself [doc].
-- VCA as a destination: in mono, a free-running modulator (KEY off) can open the VCA with no note held (a
-  drone; sum vcaFree). A KEY modulator restarts with each note and acts on the VCA only while the amp envelope runs
-  [ours], so a keyed gate (Hydra Steps' M2) is silent until a key is down.
-- STEP sequences: up to 16 steps **[ours]** (the manual gives no maximum).
+- VCA as a destination: a modulator shapes the VCA only while a note sounds (the amp envelope runs), KEY or not
+  **[ours]**: no sound ever comes without a key, so nothing seems to hang. KEY decides only whether the modulator
+  restarts with each note.
+- STEP sequences: up to 16 steps **[ours]** (the manual gives no maximum). A sequence moves only while something
+  plays (a voice sounds or the MPC's transport runs) and otherwise stands on its step **[ours]**. KEY restarts it
+  from step 1 with each note; with KEY off it runs on through the notes. A STEP sent to pitch (any CV, CV1 or CV2
+  level) plays notes: it is always KEY and runs only while a voice sounds, so the panel hides KEY for it
+  (read-only M1..M3 Notes) **[ours]**. NOTE's lowest position is a rest, "--": that step plays no note (the VCA
+  closes, the pitch holds) **[ours]**. NOTE has |RANGE| + 2 positions over VALUE: rest, 0, 1 .. |RANGE|.
+  Picking a step with EDIT shows its value on VALUE, and turning VALUE writes it (the plugin keeps P3 and the
+  step in step). With DEST on CV, CV1 or CV2 the columns read as notes **[ours]**: LVL is named RANGE and counts
+  whole semitones (LVL 100 = +24, 50 = +12, -50 = -12: the pitch of a step at VALUE 100), and VALUE is named NOTE
+  and shows the whole semitones the edited step plays inside that range (+7). The NOTE picture is bound to VALUE itself (one strip per RANGE, picked by the read-only
+  M1..M3 Range), so the MPC's knob overlay on it reads VALUE; both knobs' overlays show whole semitones.
+  The engine plays exactly that: VALUE x RANGE x DEPTH, rounded to whole semitones, so a line stays in tune.
+  The playing step (read-only M1..M3 Pos) runs as a small dim number on the bottom line in SYNC's place, which
+  STEP leaves free (no lamp), so the sequence's speed is visible **[ours]**. With DEST on CV, CV1 or CV2 the
+  semitones that step plays stand beside it ("6 · +7", a dim dot between them; read-only M1..M3 Play Note).
 
 ## 3. Effects [doc: names, controls, order; ours: every algorithm]
 

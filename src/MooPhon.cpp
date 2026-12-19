@@ -187,7 +187,7 @@ inline float timeScale(float b) { return b < 0.0f ? std::pow(10.0f, -b) : std::p
 } // namespace
 
 // Values the control rate computes for one voice.
-struct Ctl { float hz1, hz2, fmDepth, ffm, vcoGain, vcaMod, vcaDrone, amp, sq1, saw1, tri2, saw2; bool drone; };
+struct Ctl { float hz1, hz2, fmDepth, ffm, vcoGain, vcaMod, amp, sq1, saw1, tri2, saw2; bool rest; };
 
 // One voice: the whole analogue section, VCOs to VCA. Mono mode plays voice 0 only.
 struct Voice
@@ -259,7 +259,11 @@ public:
         kEnvView0,                                                 // read-only, 3 per envelope (filter, amp): its picture
         kPopL = kEnvView0 + 6, kPopR,                              // read-only: the panel knob shown in each OLED header
         kTuneView,                                                 // read-only: TUNE 2's range for the WAVE scope
-        kNumParams
+        kStepRange0,                                               // read-only, 3: each STEP modulator's RANGE in semitones (24 = 0)
+        kStepPos0 = kStepRange0 + 3,                                // read-only, 3: each STEP modulator's playing step (0..15)
+        kPlayNote0 = kStepPos0 + 3,                                // read-only, 3: that playing step in semitones (24 = 0, 49 rest)
+        kStepNotes0 = kPlayNote0 + 3,                              // read-only, 3: 1 = a STEP that plays notes (any CV level)
+        kNumParams = kStepNotes0 + 3
     };
     // Offsets inside a modulator block.
     enum ModParam { mMode, mP1, mP2, mP3, mKey, mBpm, mDepth, mDest, mLvl0, mCustom0 = mLvl0 + 13, mStep0 = mCustom0 + 3, kModBlock = mStep0 + 16 };
@@ -427,6 +431,43 @@ public:
             t.automatable = false;
             add(t);
         }
+        for (int m = 0; m < 3; ++m)
+        {
+            // a STEP modulator going to pitch: its RANGE in semitones, 24 = 0, which picks the NOTE picture the skin
+            // shows for VALUE (that picture is bound to VALUE itself, so the MPC's knob overlay reads VALUE)
+            static const char* ids[3] = {"m1range", "m2range", "m3range"};
+            static const char* names[3] = {"M1 Range", "M2 Range", "M3 Range"};
+            mpc::Param n = intParam(ids[m], names[m], 0, 2 * kNoteRange, kNoteRange, "");
+            n.automatable = false;
+            add(n);
+        }
+        for (int m = 0; m < 3; ++m)
+        {
+            // the running step under a STEP modulator's screen, where SYNC would be (updateStepEdit)
+            static const char* ids[3] = {"m1pos", "m2pos", "m3pos"};
+            static const char* names[3] = {"M1 Pos", "M2 Pos", "M3 Pos"};
+            mpc::Param n = intParam(ids[m], names[m], 0, moophon::Modulator::kMaxSteps - 1, 0, "");
+            n.automatable = false;
+            add(n);
+        }
+        for (int m = 0; m < 3; ++m)
+        {
+            // beside the running step: the semitones it plays, with DEST on CV, CV1 or CV2 (updateStepEdit)
+            static const char* ids[3] = {"m1playnote", "m2playnote", "m3playnote"};
+            static const char* names[3] = {"M1 Play Note", "M2 Play Note", "M3 Play Note"};
+            mpc::Param n = intParam(ids[m], names[m], 0, 2 * kNoteRange + 1, kNoteRange, "");
+            n.automatable = false;
+            add(n);
+        }
+        for (int m = 0; m < 3; ++m)
+        {
+            // a STEP that plays notes (any CV, CV1, CV2 level): always KEY, shown lit and fixed (updateStepEdit)
+            static const char* ids[3] = {"m1notes", "m2notes", "m3notes"};
+            static const char* names[3] = {"M1 Notes", "M2 Notes", "M3 Notes"};
+            mpc::Param n = intParam(ids[m], names[m], 0, 1, 0, "");
+            n.automatable = false;
+            add(n);
+        }
         buildCcMap();
         if (numParams() != kNumParams) mpc::log("MooPhon: parameter count mismatch (%d vs %d)\n", numParams(), (int)kNumParams);
 
@@ -468,6 +509,7 @@ public:
         popQuiet_ = (int)(0.5f * sr_);                      // loading (and the host's nudge of Volume) shows nothing
         // a loaded state's knob pop-up finishes its hold, as the MIDI LED finishes its blink
         for (int k = 0; k < 2; ++k) popHold_[k] = getInt(k == 0 ? kPopL : kPopR) > 0 ? (int)(kPopHoldMs * 0.001f * sr_) : 0;
+        for (int m = 0; m < 3; ++m) { stepSel_[m] = -1; noteShown_[m] = getInt(kStepRange0 + m); posShown_[m] = mod_[m].currentStep(); playShown_[m] = getInt(kPlayNote0 + m); notesShown_[m] = getInt(kStepNotes0 + m); }
         fx1_.reset(); fx2_.reset(); fx3_.reset();
         numHeld_ = 0; sustainPedal_ = false; releasePending_ = false;
         lastNote_ = -1; bend_ = 0.0f; ctrl_ = 0; ageCounter_ = 0;
@@ -497,6 +539,7 @@ public:
         updateEnvViews();
         updatePops(ctx.numFrames);
         updateTuneView();
+        updateStepEdit();
     }
 
     // ---- value text ------------------------------------------------------------------------------------------
@@ -532,7 +575,22 @@ public:
         {
             const int m = (index - kModBase) / kModBlock, off = (index - kModBase) % kModBlock;
             const int mode = getInt(modParam(m, mMode));
+            const int dest = getInt(modParam(m, mDest));
+            if (off == mP3 && mode == moophon::Modulator::Step && dest <= dCV2)   // NOTE: whole semitones inside RANGE
+            {
+                const float lv = get(modParam(m, mLvl0 + dest));
+                if (stepRest(v * 0.01f, lv)) { out = "--"; return true; }   // a rest: no note
+                const int st = (int)stepSemis(v * 0.01f, lv, 1.0f);
+                if (st) std::snprintf(b, sizeof b, "%+d st", st); else std::snprintf(b, sizeof b, "0 st");
+                out = b; return true;
+            }
             if (off == mP1 || off == mP2 || off == mP3) return modText(m, mode, off, v, out);
+            if (off >= mLvl0 && off < mLvl0 + 3 && mode == moophon::Modulator::Step)   // RANGE: whole semitones
+            {
+                const int st = (int)stepRange(v);
+                if (st) std::snprintf(b, sizeof b, "%+d st", st); else std::snprintf(b, sizeof b, "0 st");
+                out = b; return true;
+            }
             if (off >= mLvl0 && off < mLvl0 + 3) { std::snprintf(b, sizeof b, "%.1f st", v * 0.24f); out = b; return true; }
             if (off >= mLvl0 && off < mCustom0) return signedNum(v);
             if (off >= mStep0) return num(v);
@@ -654,7 +712,18 @@ private:
         {
             P p = defaults_;
             p.insert(p.end(), {0.0f, 0.0f, 0.0f, 15.0f, 48.0f, 0.0f, 1.0f, (float)kDestCutoff, 50.0f, 1.0f, (float)kDestWave, 60.0f});
-            edit(p); addProgram(name, p);
+            edit(p);
+            for (int m = 0; m < 3; ++m)                     // a STEP modulator's VALUE shows its edited step, as updateStepEdit keeps it
+            {
+                const float* b = p.data() + modParam(m, 0);
+                auto g = [b](int off) { return b[off]; };
+                if ((int)g(mMode) == moophon::Modulator::Step)
+                    p[(size_t)modParam(m, mP3)] = g(mStep0 + moophon::Modulator::stepIndex(g(mP2) * 0.01f));
+                p[(size_t)(kStepRange0 + m)] = (float)(stepRangeOf(g) + kNoteRange);
+                p[(size_t)(kPlayNote0 + m)] = (float)noteCode(stepNoteOf(g, (int)p[(size_t)(kStepPos0 + m)]));
+                p[(size_t)(kStepNotes0 + m)] = stepPlaysNotes(g) ? 1.0f : 0.0f;
+            }
+            addProgram(name, p);
         };
         auto press = [&](P& p, int dest, float depth)        // MPE Press: on (depth != 0), destination, depth %
         { p[kNumParams + 6] = depth != 0.0f ? 1.0f : 0.0f; p[kNumParams + 7] = (float)dest; p[kNumParams + 8] = depth; };
@@ -682,7 +751,7 @@ private:
         auto seq = [&](P& p, int m, std::initializer_list<int> semis)
         {
             int k = 0;
-            for (int st : semis) p[(size_t)modParam(m, mStep0 + k++)] = (float)st * 100.0f / 24.0f;
+            for (int st : semis) p[(size_t)modParam(m, mStep0 + k++)] = stepValue(st, 24);   // RANGE +24 (CV level 100)
             modSrc(p, m, 3, (float)(k - 1) * 100.0f / 15.0f, 0, 50, true, true); modTo(p, m, dCV, 100);
         };
         auto fEnv = [&](P& p, float a, float d, float s, float r) { p[kFA] = a; p[kFD] = d; p[kFS] = s; p[kFR] = r; };
@@ -813,8 +882,8 @@ private:
             aEnv(p, 0, 70, 100, 50); p[kTrack] = 60; p[kVelVca] = 20; p[kWheelCut] = 50; p[kWheelWave] = 0;
             p[kAtCut] = 25; press(p, kDestCutoff, 45);
             modSrc(p, 0, 3, 47, 0, 50, true, true); modTo(p, 0, dCV, 50);
-            const float steps[8] = {0, 100, 58.33f, 0, 25, 100, 83.33f, 58.33f};
-            for (int k = 0; k < 8; ++k) p[(size_t)modParam(0, mStep0 + k)] = steps[k];
+            const int semis[8] = {0, 12, 7, 0, 3, 12, 10, 7};                 // RANGE +12 (CV level 50)
+            for (int k = 0; k < 8; ++k) p[(size_t)modParam(0, mStep0 + k)] = stepValue(semis[k], 12);
             modSrc(p, 1, 0, 85, 30, 50, true, true); modTo(p, 1, dVca, 80); modTo(p, 1, dCut, 6);
             echo(p, kPing, 57, 57, 30, 62, 20);
             modSrc(p, 2, 0, 8, kTri_, 50, false, true); modTo(p, 2, dCut, 14); });       // the sequence opens over 4 bars
@@ -996,7 +1065,7 @@ private:
     }
 
     // ---- per-block settings ------------------------------------------------------------------------------------
-    struct ModSet { int mode, sync; float p1, p2, p3; float lvl[kNumDests]; int custom[3]; float steps[16]; };
+    struct ModSet { int mode, sync; bool notes; float p1, p2, p3; float lvl[kNumDests]; float pitchLvl[3], depth; int custom[3]; float steps[16]; };
     ModSet ms_[3];
     float sr_ = 44100.0f;
     Lcg rng_;
@@ -1006,6 +1075,7 @@ private:
     void readSettings(mpc::ProcessContext& ctx)
     {
         bpm_ = ctx.transport.bpm > 1.0 ? ctx.transport.bpm : 120.0;
+        transportPlaying_ = ctx.transport.valid && ctx.transport.playing;
         for (int m = 0; m < 3; ++m)
         {
             ModSet& s = ms_[m];
@@ -1013,6 +1083,11 @@ private:
             s.p1 = get(modParam(m, mP1)) * 0.01f; s.p2 = get(modParam(m, mP2)) * 0.01f; s.p3 = get(modParam(m, mP3)) * 0.01f;
             const float depth = get(modParam(m, mDepth)) * 0.01f;
             for (int d = 0; d < kNumDests; ++d) s.lvl[d] = get(modParam(m, mLvl0 + d)) * 0.01f * depth;
+            for (int d = 0; d < 3; ++d) s.pitchLvl[d] = get(modParam(m, mLvl0 + d));   // plain, for a STEP's RANGE
+            // a STEP sent to pitch plays notes: always KEY (from step 1 with each note) and only while a note sounds
+            s.notes = s.mode == moophon::Modulator::Step && (s.pitchLvl[0] != 0.0f || s.pitchLvl[1] != 0.0f || s.pitchLvl[2] != 0.0f);
+            if (s.notes) s.sync |= 1;
+            s.depth = depth;
             for (int c = 0; c < 3; ++c) s.custom[c] = getInt(modParam(m, mCustom0 + c));
             for (int k = 0; k < 16; ++k) s.steps[k] = get(modParam(m, mStep0 + k)) * 0.01f;
         }
@@ -1224,21 +1299,38 @@ private:
     // Sums of all modulators per destination for the current control tick.
     struct ModSum
     {
-        float cv, cv1, cv2, wave, cut, vca, vcaFree, fx1, ffm, fx2, fx3;   // vcaFree: the VCA part of the free-running mods
+        float cv, cv1, cv2, wave, cut, vca, fx1, ffm, fx2, fx3;
         float res, hpf, egl, vft, aet, vco, f[2][4], f1[2];
+        bool rest;                                                          // a STEP of notes on a rest
     } sum_{};
+    float restCv_[3][3] = {};
 
     void runModulators()
     {
         sum_ = ModSum();
         float nextRate[3] = {0, 0, 0};
+        // a STEP sequence runs only while something plays: a voice sounds or the MPC's transport runs
+        bool sounding = false;
+        for (const auto& v : voices_) if (v.held || v.amp.isActive()) { sounding = true; break; }
+        const bool live = sounding || transportPlaying_;   // a STEP of notes needs a sounding voice (s.notes)
         for (int m = 0; m < 3; ++m)
         {
             const ModSet& s = ms_[m];
-            const float y = mod_[m].tick(s.mode, s.p1, s.p2, s.p3, s.sync, modRate_[m], s.steps, bpm_);
-            sum_.cv += y * s.lvl[dCV] * 24.0f; sum_.cv1 += y * s.lvl[dCV1] * 24.0f; sum_.cv2 += y * s.lvl[dCV2] * 24.0f;
+            const float y = s.mode == moophon::Modulator::Step && !(s.notes ? sounding : live) ? mod_[m].hold(s.steps)
+                          : mod_[m].tick(s.mode, s.p1, s.p2, s.p3, s.sync, modRate_[m], s.steps, bpm_);
+            float pcv = y * s.lvl[dCV] * 24.0f, pcv1 = y * s.lvl[dCV1] * 24.0f, pcv2 = y * s.lvl[dCV2] * 24.0f;
+            if (s.mode == moophon::Modulator::Step)   // a step sequence plays whole semitones: its NOTE inside its RANGE
+            {
+                pcv = stepSemis(y, s.pitchLvl[0], s.depth); pcv1 = stepSemis(y, s.pitchLvl[1], s.depth);
+                pcv2 = stepSemis(y, s.pitchLvl[2], s.depth);
+                // a rest (NOTE "--"): the step plays no note. The VCA closes and the pitch stays where it was.
+                bool rest = false;
+                for (int d = 0; d < 3; ++d) if (s.pitchLvl[d] != 0.0f && stepRest(y, s.pitchLvl[d])) rest = true;
+                if (rest) { pcv = restCv_[m][0]; pcv1 = restCv_[m][1]; pcv2 = restCv_[m][2]; sum_.rest = true; }
+                else { restCv_[m][0] = pcv; restCv_[m][1] = pcv1; restCv_[m][2] = pcv2; }
+            }
+            sum_.cv += pcv; sum_.cv1 += pcv1; sum_.cv2 += pcv2;
             sum_.wave += y * s.lvl[dWave]; sum_.cut += y * s.lvl[dCut] * 5.0f; sum_.vca += y * s.lvl[dVca];
-            if (!(s.sync & 1)) sum_.vcaFree += y * s.lvl[dVca];     // a KEY modulator plays from the note only
             sum_.fx1 += y * s.lvl[dFx1]; sum_.ffm += y * s.lvl[dFfm]; sum_.fx2 += y * s.lvl[dFx2]; sum_.fx3 += y * s.lvl[dFx3];
             for (int c = 0; c < 3; ++c)
             {
@@ -1327,7 +1419,7 @@ private:
         {
             Voice& v = voices_[i];
             if (!(poly_ || i == 0)) continue;
-            if (!v.amp.isActive() && !v.held && v.vca.value() < 1.0e-5f && !(i == 0 && !poly_ && sum_.vcaFree > 0.0f)) continue;
+            if (!v.amp.isActive() && !v.held && v.vca.value() < 1.0e-5f) continue;
             const float note = v.glide.value();
             float semis = 0.0f, octaves = octBase, wave = waveBase, reso = resoBase, vcaAdd = 0.0f;
             if (mpeOn_)
@@ -1366,9 +1458,9 @@ private:
             c.ffm = ffm;
             c.vcoGain = vcoGain;
             c.vcaMod = sum_.vca + vcaAdd;
-            c.vcaDrone = sum_.vcaFree;
-            c.drone = (i == 0 && !poly_);   // a free-running modulator's VCA modulation may open the mono voice without
-                                            // a note (a drone); a KEY modulator's acts only while a note sounds
+            c.rest = sum_.rest;
+            // the VCA opens only with a note: a modulator on VCA, free-running or KEY, shapes the note and never sounds
+            // the voice on its own (no drone without a key)
             c.amp = vcaLvl * (1.0f - velVca * (1.0f - v.velocity));
             v.filt.set(fA, fD, fS, fR);
             v.amp.set(aA, aD, aS, aR);
@@ -1442,6 +1534,105 @@ private:
         int b = 0;
         while (b + 1 < kNumTuneView && t > 0.5f * (kTuneViewSt[b] + kTuneViewSt[b + 1])) ++b;
         if (getInt(kTuneView) != b) { set(kTuneView, (float)b); notifyHostParameterChanged(kTuneView); }
+    }
+
+    // ---- STEP: P2 (EDIT) picks the step being edited and P3 (VALUE) is its value. Picking a step (or a program / state
+    // bringing new values) shows its value on P3; turning P3 writes the step. With DEST on CV, CV1 or CV2 the
+    // OLED names LVL RANGE and VALUE NOTE: RANGE is LVL in whole semitones (100 = +24, 50 = +12, -50 = -12), the
+    // pitch of a step at VALUE 100, and NOTE the whole semitones the step plays inside it (VALUE x RANGE x DEPTH,
+    // rounded): exactly what runModulators plays (stepSemis). The edited step's NOTE is on the read-only
+    // The OLED draws NOTE from VALUE in one of 49 pictures, chosen by the read-only kStepRange0 + m (RANGE + 24);
+    // kStepPos0 + m is the step playing now, which the screen runs.
+    static constexpr int kNoteRange = 24;
+    static float stepRange(float lvl) { return std::round(lvl * 0.24f); }                  // LVL -100..100 -> semitones
+    // NOTE's scale: |RANGE| + 2 positions over VALUE 0..100, k = round(VALUE x (|RANGE| + 1)): k = 0 is a rest
+    // ("--", no note), k >= 1 is the note k - 1 semitones from the key (down for a negative RANGE). The skin's NOTE
+    // pictures have one frame per position, so the MPC picks frame k from VALUE by the same rounding.
+    static constexpr int kRest = 1000;
+    static int stepK(float step01, float lvl)
+    {
+        const int n = std::abs((int)stepRange(lvl)) + 1;
+        return mpc::clamp((int)std::round(step01 * (float)n), 0, n);
+    }
+    static bool stepRest(float step01, float lvl) { return stepK(step01, lvl) == 0; }
+    static float stepSemis(float step01, float lvl, float depth01)
+    {
+        const int k = stepK(step01, lvl);
+        return k == 0 ? 0.0f : std::round((stepRange(lvl) < 0.0f ? -1.0f : 1.0f) * (float)(k - 1) * depth01);
+    }
+    static float stepValue(int semis, int range)          // a program's step: the VALUE of that note in that RANGE
+    { return (float)(std::abs(semis) + 1) * 100.0f / (float)(std::abs(range) + 1); }
+    static int noteCode(int note) { return note == kRest ? 2 * kNoteRange + 1 : note + kNoteRange; }   // Play Note
+    template <class G> static bool stepPlaysNotes(G g)
+    { return (int)g(mMode) == moophon::Modulator::Step && (g(mLvl0 + dCV) != 0.0f || g(mLvl0 + dCV1) != 0.0f || g(mLvl0 + dCV2) != 0.0f); }
+    template <class G> static int stepNoteOf(G g, int step = -1)   // g(offset in the modulator block) -> plain value;
+    {                                                                  // step -1: the one being edited (P2)
+        if ((int)g(mMode) != moophon::Modulator::Step) return 0;
+        const int d = (int)g(mDest);
+        if (d > dCV2) return 0;
+        if (step < 0) step = moophon::Modulator::stepIndex(g(mP2) * 0.01f);
+        const float st = g(mStep0 + mpc::clamp(step, 0, moophon::Modulator::kMaxSteps - 1)) * 0.01f;
+        if (g(mLvl0 + d) != 0.0f && stepRest(st, g(mLvl0 + d))) return kRest;
+        return mpc::clamp((int)stepSemis(st, g(mLvl0 + d), g(mDepth) * 0.01f), -kNoteRange, kNoteRange);
+    }
+    static constexpr float kStepEps = 0.01f;               // of VALUE's 0..100
+    template <class G> static int stepRangeOf(G g)        // the shown DEST's RANGE, 0 off pitch or off STEP
+    {
+        const int d = (int)g(mDest);
+        if ((int)g(mMode) != moophon::Modulator::Step || d > dCV2) return 0;
+        return mpc::clamp((int)stepRange(g(mLvl0 + d)), -kNoteRange, kNoteRange);
+    }
+    int stepSel_[3] = {-1, -1, -1};
+    float stepP3_[3] = {}, stepVal_[3] = {};
+    int noteShown_[3] = {kNoteRange, kNoteRange, kNoteRange};
+    int posShown_[3] = {};
+    bool transportPlaying_ = false;
+    int playShown_[3] = {kNoteRange, kNoteRange, kNoteRange};
+    int notesShown_[3] = {};
+    void updateStepEdit()
+    {
+        for (int m = 0; m < 3; ++m)
+        {
+            if (getInt(modParam(m, mMode)) == moophon::Modulator::Step)
+            {
+                const int i = moophon::Modulator::stepIndex(get(modParam(m, mP2)) * 0.01f);
+                const int sp = modParam(m, mStep0 + i), pp = modParam(m, mP3);
+                const float st = get(sp), p3 = get(pp);
+                // VALUE being turned wins over a step value that comes back from the host (its echo of our own
+                // write, a hair off after the round trip): pulling VALUE back to it froze the MPC's value knob.
+                // Differences below kStepEps are that echo, not a change.
+                const bool turned = std::fabs(p3 - stepP3_[m]) > kStepEps, moved = std::fabs(st - stepVal_[m]) > kStepEps;
+                if (i != stepSel_[m] || (moved && !turned))          // another step, or new values: show it
+                {
+                    if (std::fabs(p3 - st) > kStepEps) { set(pp, st); notifyHostParameterChanged(pp); }
+                }
+                else if (turned && std::fabs(st - p3) > kStepEps) { set(sp, p3); notifyHostParameterChanged(sp); }   // VALUE turned: write it
+                stepSel_[m] = i; stepP3_[m] = get(pp); stepVal_[m] = get(sp);
+            }
+            else stepSel_[m] = -1;
+            const int base = modParam(m, 0);
+            const int n = stepRangeOf([this, base](int off) { return get(base + off); }) + kNoteRange;
+            if (n != noteShown_[m]) { noteShown_[m] = n; set(kStepRange0 + m, (float)n); notifyHostParameterChanged(kStepRange0 + m); }
+            else if (getInt(kStepRange0 + m) != n) set(kStepRange0 + m, (float)n);
+            // the playing step, so the screen shows the sequence run (and its speed)
+            // (written when the sequence moves, so a loaded state keeps its number until the next step; hidden off STEP)
+            if (getInt(modParam(m, mMode)) == moophon::Modulator::Step)
+            {
+                const int pos = mod_[m].currentStep();
+                if (pos != posShown_[m])
+                {
+                    posShown_[m] = pos;
+                    if (getInt(kStepPos0 + m) != pos) { set(kStepPos0 + m, (float)pos); notifyHostParameterChanged(kStepPos0 + m); }
+                }
+            }
+            // the shown step's semitones (from the shown number, so a loaded state stays as it was saved)
+            const int pn = noteCode(stepNoteOf([this, base](int off) { return get(base + off); }, getInt(kStepPos0 + m)));
+            if (pn != playShown_[m]) { playShown_[m] = pn; set(kPlayNote0 + m, (float)pn); notifyHostParameterChanged(kPlayNote0 + m); }
+            else if (getInt(kPlayNote0 + m) != pn) set(kPlayNote0 + m, (float)pn);
+            const int nt = stepPlaysNotes([this, base](int off) { return get(base + off); }) ? 1 : 0;   // KEY lit and fixed
+            if (nt != notesShown_[m]) { notesShown_[m] = nt; set(kStepNotes0 + m, (float)nt); notifyHostParameterChanged(kStepNotes0 + m); }
+            else if (getInt(kStepNotes0 + m) != nt) set(kStepNotes0 + m, (float)nt);
+        }
     }
 
     // ---- the OLED headers show a panel knob while it turns. Each half's header (kPopL, kPopR) shows the knob and
@@ -1605,10 +1796,10 @@ private:
                 Voice& v = voices_[k];
                 v.glide.process();
                 const Ctl& c = v.c;
-                const float vcaMod = v.amp.isActive() ? c.vcaMod : c.drone ? c.vcaDrone : 0.0f;
-                v.vca.setTarget(mpc::clamp(aenv[k] + vcaMod, 0.0f, 1.0f));
+                const float vcaMod = v.amp.isActive() ? c.vcaMod : 0.0f;
+                v.vca.setTarget(c.rest ? 0.0f : mpc::clamp(aenv[k] + vcaMod, 0.0f, 1.0f));   // a STEP rest: silent
                 const float g = v.vca.process();
-                if (!v.amp.isActive() && g <= 1.0e-5f && !(c.drone && c.vcaDrone > 0.0f)) continue;
+                if (!v.amp.isActive() && g <= 1.0e-5f) continue;
                 const float t2 = v.tri2.process();
                 const float s2 = v.saw2.process();
                 if (c.fmDepth > 0.0f)
