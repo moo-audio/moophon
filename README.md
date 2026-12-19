@@ -5,6 +5,8 @@ character:** deep, warm subs and reese basses, squelchy acid lines, growls, and 
 Mono when you want a bassline to bite, six voices at the press of POLY when you want chords. Free and open source
 (MIT).
 
+![MooPhon on the MPC: the SPACE / IMPACT page](docs/screenshots/space-impact.png)
+
 MooPhon is built like an analogue mono synth: two free-running VCOs with per-voice drift and tolerances, a mixer that
 saturates the filter input as you push it, a self-oscillating 24 dB ladder low-pass with audio-rate filter FM, and a
 VCA, followed by a three-slot effects chain. Three modulators move it all, in time with the MPC. One knob, WAVE, morphs
@@ -88,6 +90,16 @@ The screen text is drawn in a pixel font as film-strip pictures, because the MPC
 ## Build
 
     py ../sdk/mpcsdk/tools/build.py . --desktop
+
+## Screenshots
+
+The touch panel as the MPC shows it (drawn by the SDK's `preview_ui.py` from the plugin's own skin files).
+
+| M1 / M2: the modulators | FX1 / FX2: the effects |
+|---|---|
+| ![M1 / M2](docs/screenshots/m1-m2.png) | ![FX1 / FX2](docs/screenshots/fx1-fx2.png) |
+| **FILTER / AMP: both envelopes, drawn live** | **MPE: every MPE setting and a live pad** |
+| ![FILTER / AMP](docs/screenshots/filter-amp.png) | ![MPE](docs/screenshots/mpe.png) |
 
 ## Known limitations
 
