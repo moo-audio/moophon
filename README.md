@@ -5,10 +5,6 @@ character:** deep, warm subs and reese basses, squelchy acid lines, growls, and 
 Mono when you want a bassline to bite, six voices at the press of POLY when you want chords. Free and open source
 (MIT).
 
-> Inspired by a certain growling two-oscillator desktop synth that MooPhon may, purely by coincidence, remind you of.
-> Any resemblance to synths living or dead is entirely the fault of your ears. No hardware was harmed, opened or
-> copied: every line of DSP and every pixel of the panel is original.
-
 MooPhon is built like an analogue mono synth: two free-running VCOs with per-voice drift and tolerances, a mixer that
 saturates the filter input as you push it, a self-oscillating 24 dB ladder low-pass with audio-rate filter FM, and a
 VCA, followed by a three-slot effects chain. Three modulators move it all, in time with the MPC. One knob, WAVE, morphs
