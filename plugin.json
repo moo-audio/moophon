@@ -1,0 +1,19 @@
+{
+  "name": "MooPhon",
+  "manufacturer": "Moo",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "MaFj",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "supportsMPE": true,
+  "file32": "VST/moophon-arm32.so",
+  "file64": "VST/moophon-arm64.so",
+  "description": "MooPhon: a two-oscillator analogue-style synth for basses and leads with real analogue character, mono or six voices, with a morphing wave control, 24 dB ladder filter, three modulators and a three-slot effects chain.",
+  "author": "Moo",
+  "url": "https://github.com/moo-audio/moophon",
+  "license": "MIT"
+}

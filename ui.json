@@ -1,0 +1,562 @@
+{
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff63cfd0"
+  },
+  "qlinkGroups": "rows",
+  "pages": [
+    {
+      "name": "SPACE / IMPACT",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Space P1",
+          "widget": "knob"
+        },
+        {
+          "param": "Space P2",
+          "widget": "knob"
+        },
+        {
+          "param": "Space P3",
+          "widget": "knob"
+        },
+        {
+          "param": "Space P4",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Mod Wheel",
+          "widget": "knob"
+        },
+        {
+          "param": "HPF Cut",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "M1 / M2",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 P2",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 P3",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Dest",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 P2",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 P3",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Dest",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "M3 / MOD",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 P2",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 P3",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Dest",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Wheel>Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        },
+        {
+          "param": "Reson",
+          "widget": "knob"
+        },
+        {
+          "param": "Filter Time",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Time",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "FX1 / FX2",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "HPF Cut",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Gain",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Lvl",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 P2",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 P3",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "FILTER / AMP",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Attack",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Sustain",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Release",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Attack",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Sustain",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Release",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "VOICE / PLAY",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Glide",
+          "widget": "knob"
+        },
+        {
+          "param": "VCO Lvl",
+          "widget": "knob"
+        },
+        {
+          "param": "VCF Track",
+          "widget": "knob"
+        },
+        {
+          "param": "VCF FFM",
+          "widget": "knob"
+        },
+        {
+          "param": "Vel>Cut",
+          "widget": "knob"
+        },
+        {
+          "param": "Vel>VCA",
+          "widget": "knob"
+        },
+        {
+          "param": "Wheel>Cut",
+          "widget": "knob"
+        },
+        {
+          "param": "Bend Range",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "MPE",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Release",
+          "widget": "knob"
+        },
+        {
+          "param": "Glide",
+          "widget": "knob"
+        },
+        {
+          "param": "VCO Lvl",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "MIDI",
+      "controls": [
+        {
+          "param": "Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "Tune 2",
+          "widget": "knob"
+        },
+        {
+          "param": "Wave",
+          "widget": "knob"
+        },
+        {
+          "param": "Space Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "M3 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Env Level",
+          "widget": "knob"
+        },
+        {
+          "param": "M1 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "M2 P1",
+          "widget": "knob"
+        },
+        {
+          "param": "FX1 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "FX2 Mix",
+          "widget": "knob"
+        },
+        {
+          "param": "Filt Decay",
+          "widget": "knob"
+        },
+        {
+          "param": "Amp Release",
+          "widget": "knob"
+        },
+        {
+          "param": "Glide",
+          "widget": "knob"
+        },
+        {
+          "param": "VCO Lvl",
+          "widget": "knob"
+        }
+      ]
+    }
+  ],
+  "mpe": false
+}
