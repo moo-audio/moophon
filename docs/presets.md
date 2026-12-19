@@ -7,6 +7,8 @@ Each program is made for one job and is ready to play. A new instance starts on 
 - Every program does something on the mod wheel and on velocity.
 - Levels are matched by measurement. Mono programs aim at about -11 dB RMS over their loudest 300 ms; poly programs sit about 3 dB lower. Peaks stay under -1.5 dBFS. Measured with `host_sim render`, one phrase in each program's register.
 
+Programs 33 to 52 come after Init, so the numbers of 0 to 32 stay what saved projects remember.
+
 | # | Name | Role | How it is built |
 |---|------|------|-----------------|
 | 0 | Tartarus Reese | reese | two saws 35 cents apart, dark filter, slow cutoff drift, legato glide |
@@ -42,6 +44,26 @@ Each program is made for one job and is ready to play. A new instance starts on 
 | 30 | Pegasus Brass | poly brass | POLY on, two saws, a filter envelope that swells open on each chord (velocity makes it blare), delayed vibrato, ensemble, hall |
 | 31 | Erebus Barber | drone | a fifth, an endless phaser, random drift on WAVE |
 | 32 | Init | blank starting point | defaults |
+| 33 | Scylla Rubber | funk bass | square + saw, resonant envelope snap, an ENV modulator bites the wave on each note, S-curve drive |
+| 34 | Atlas Pulse | sub with an octave pulse | square and triangle an octave apart, the wave flips every 1/8 from the note, legato glide |
+| 35 | Triton Reed | woody reed bass | triangle + square, a filter-FM blip on each note, legato glide |
+| 36 | Cyclops Stomp | folded bass | saw into the fold drive, more fold on each attack (CUSTOM F11), a half-note filter breath |
+| 37 | Icarus Scoop | soul lead | each note scoops up from a semitone under, delayed vibrato, dotted-1/8 ping-pong |
+| 38 | Orpheus Song | singing lead | square into resonance 55, a 1/4 vowel wah fading in while held, vibrato, soft room |
+| 39 | Daedalus Wings | harmony lead | saw doubled +12 and +7 by the pitch shifter, the harmony swelling over 2 bars, 1/4 ping-pong |
+| 40 | Eris Unison | wide detuned lead | two saws whose detune breathes over 2 bars, ensemble, dotted-1/8 ping-pong |
+| 41 | Pan Pipes | breathy pipe | triangle with a soft attack, a random filter-FM breath, delayed vibrato, Press to VCA, soft room |
+| 42 | Calliope Harp | poly harp | POLY, plucked triangle + square with an octave, 1/8 ping-pong whose feedback swells over 2 bars |
+| 43 | Thalia Mallet | poly wooden mallet | POLY, a short FM knock an octave up, dry decay, soft room |
+| 44 | Euterpe Clav | poly funk clav | POLY, thin pulse through a high-pass, a quick resonant snap, a phaser whose speed sways |
+| 45 | Clio Bells | poly bells | POLY, FM two octaves up, a long ring, a slow shimmer, a grain cloud an octave up |
+| 46 | Hyperion Shimmer | poly shimmer pad | POLY, saws whose echo climbs octaves through the pitch shifter's feedback, big hall |
+| 47 | Lethe Choir | poly choir | POLY, square + saw at resonance 62, a random vowel drift, a voice-like vibrato, ensemble, hall |
+| 48 | Asteria Strings | poly strings | POLY, bright saws with a bowed attack, delayed vibrato, deep ensemble, hall |
+| 49 | Boreas Wind | poly dark wind pad | POLY, resonant saws, slow random gusts on cutoff and resonance, barber-pole phaser, reversed grains |
+| 50 | Hermes Ripple | poly chord ripple | POLY, hold a chord: a STEP line (0 12 7 12 0 19 12 7) ripples it in 1/16s, dotted-1/8 ping-pong |
+| 51 | Moirai Thread | rolling bass | hold a note: a 3-step VCA pattern rolls it in 1/16s, accents in threes against the bar |
+| 52 | Echo Cave | poly dub chord | POLY, a short stab into a long dotted-1/4 echo, its tone and feedback moving over 2 and 4 bars |
 
 Sources for the recipes: Sound On Sound "Creating usable synth bass" and "Synth Secrets"; Syntorial's 303 bassline tutorial; MusicRadar tutorials on reese, acid and analogue-style kicks; the Steinberg HALion preset guideline (levels, naming, mod wheel on every preset).
 
@@ -80,6 +102,18 @@ Every program moves on its own, the way a finished part in a track does. Most of
 | Morpheus Tape | the random wow and the flutter between the VCOs; a 1-bar filter sway |
 | Pegasus Brass | the swell on each chord; delayed vibrato; a 1-bar filter breath from each chord; drift |
 | Erebus Barber | the endless phaser and a random wave drift |
+| Scylla Rubber, Triton Reed, Cyclops Stomp | a bite on each note (wave, filter FM or fold); drift |
+| Atlas Pulse | the 1/8 octave pulse from each note; the filter over 2 bars |
+| Icarus Scoop, Orpheus Song | the scoop or the fading-in wah; delayed vibrato |
+| Daedalus Wings, Eris Unison | the harmony or the detune swelling over 2 bars |
+| Pan Pipes | a random breath on filter FM; delayed vibrato |
+| Calliope Harp, Echo Cave | the echo's feedback (and in Echo Cave its tone) moving in bars |
+| Thalia Mallet, Clio Bells | a brighter strike that settles; a slow wave turn or shimmer |
+| Euterpe Clav | the phaser's speed swaying over 2 bars |
+| Hyperion Shimmer | the octave shimmer rising and falling over 4 bars |
+| Lethe Choir, Boreas Wind | random vowels or gusts, lagged so they glide |
+| Asteria Strings | delayed vibrato; the tone moving slowly |
+| Hermes Ripple, Moirai Thread | the 1/16 ripple or roll in tempo; the filter over 4 bars |
 
 M3 carries the analogue drift in most programs, so M1 and M2 stay free for your own modulation where only M1 is used.
 

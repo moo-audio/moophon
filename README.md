@@ -24,7 +24,7 @@ full MPE.
 - Effects: high-pass and six distortions; chorus, ensemble, flanger, endless barber-pole phaser, granular pitch shifter;
   delay, ping-pong, big, soft and cloud reverbs.
 - MPE with Press and Slide routed where you like; polyphonic aftertouch from the MPC's pads.
-- 33 programs, level-matched and moving on their own: reese, sub, acid, growl, kick, plucks, leads, pads, poly keys and brass, gated chords, a riser and
+- 53 programs, level-matched and moving on their own: reese, sub, acid, growl, kick, plucks, leads, pads, strings, choir, bells, poly keys and brass, gated and rippling chords, a riser and
   four one-key step sequences.
 - The full MIDI CC map of a well-known two-oscillator desktop synth's manual, so existing controller templates work.
 
@@ -39,7 +39,7 @@ step sequencer, MPE, MPC plugin, MPC Live III, MPC One, standalone MPC, Akai MPC
 - **Effects:** three slots. FX1 is a high-pass filter (HPF, ahead of the distortion) plus six distortions. FX2 is chorus, ensemble, flanger, barber-pole phaser or a granular pitch shifter. SPACE (the reference's third slot) is delay, ping-pong, large or soft reverb, or a cloud reverb.
 - **Expression:** MPE, with Press and Slide each sent to a destination you choose.
 - **Poly:** the POLY button switches between mono (last-note priority, legato, glide) and six voices. In poly the modulators and effects are shared; each voice has its own oscillators, filter, envelopes and MPE expression.
-- **Programs:** 33 built-in programs, each designed for one job, moving on its own and level-matched, among them four one-key step sequences (Seq ...), ten POLY sounds (pads, keys, brass, gated and pumping chords) and a riser; each sets how pressure (aftertouch, or MPE Press and Slide) plays it (see `docs/presets.md`). Presets go through the MPC's own preset system.
+- **Programs:** 53 built-in programs, each designed for one job, moving on its own and level-matched, among them four one-key step sequences (Seq ...), nineteen POLY sounds (pads, strings, choir, keys, bells, brass, gated, rippling and pumping chords) and a riser; each sets how pressure (aftertouch, or MPE Press and Slide) plays it (see `docs/presets.md`). Presets go through the MPC's own preset system.
 
 ## Touch UI
 

@@ -232,7 +232,8 @@ struct Voice
 
 // Output level of each built-in program in dB (VOLUME), in the order addPrograms() adds them. Matched by
 // measuring each program's loudness in its own register (see docs/presets.md).
-const float kProgramVolume[] = {-4.9f, -5.7f, -6.7f, -0.8f, -4.7f, 3.2f, 2.0f, -4.0f, 4.0f, -0.9f, -2.3f, -5.2f, -2.3f, -4.9f, 0.0f, -2.1f, -6.2f, -3.6f, -2.1f, -4.2f, -4.0f, 1.1f, -4.8f, -4.3f, -1.0f, 0.0f, -0.9f, -1.0f, -1.9f, -2.8f, -4.2f, 2.3f, -4.9f};
+const float kProgramVolume[] = {-4.9f, -5.7f, -6.7f, -0.8f, -4.7f, 3.2f, 2.0f, -4.0f, 4.0f, -0.9f, -2.3f, -5.2f, -2.3f, -4.9f, 0.0f, -2.1f, -6.2f, -3.6f, -2.1f, -4.2f, -4.0f, 1.1f, -4.8f, -4.3f, -1.0f, 0.0f, -0.9f, -1.0f, -1.9f, -2.8f, -4.2f, 2.3f, -4.9f,
+                                     -6.4f, -5.8f, -5.9f, -5.5f, -5.0f, -3.8f, 0.2f, -2.4f, -1.7f, -2.1f, -2.4f, -3.3f, -2.6f, -1.0f, -2.4f, -0.9f, -2.5f, -5.3f, -4.3f, 2.5f};
 
 class MooPhon : public mpc::Plugin
 {
@@ -1122,6 +1123,193 @@ private:
             verb(p, kLarge, 0, 70, 60, 62, 35);
             modSrc(p, 1, 2, 30, 40, 100, false, false); modTo(p, 1, dWave, 25); });
         program("Init", [&](P& p) { p[kVolume] = lv[n++]; });   // a blank starting point
+
+        // ---- the second set, added after Init so the numbers above stay where saved projects expect them -------
+        // basses
+        program("Scylla Rubber", [&](P& p) {     // rubbery funk bass: square + saw, a resonant envelope snap, the wave
+            p[kVolume] = lv[n++];                  // bites on each note, velocity decides how hard
+            p[kWave] = 67; p[kTune2] = 0.05f; p[kCutoff] = 300; p[kReson] = 45; p[kEgLevel] = 55; fEnv(p, 0, 56, 0, 50);
+            aEnv(p, 0, 66, 70, 45); p[kTrack] = 30; p[kVelCut] = 60; p[kVelVca] = 20; p[kWheelCut] = 40; p[kWheelWave] = 0;
+            p[kAtCut] = 25; press(p, kDestReso, 40); slide(p, kDestCutoff, 50);
+            modSrc(p, 0, 1, 0, 50, 0, true, false); modTo(p, 0, dWave, -15);              // the bite
+            drive(p, kSCurve, 25, 85, 40);
+            drift(p, 4); });
+        program("Atlas Pulse", [&](P& p) {       // sub with an octave pulse: square and triangle an octave apart, the wave
+            p[kVolume] = lv[n++];                  // flips every 1/8 from the note, the filter rides over 2 bars
+            p[kWave] = 33; p[kTune2] = 12.0f; p[kCutoff] = 520; p[kReson] = 15; p[kEgLevel] = 20; fEnv(p, 0, 60, 30, 50);
+            aEnv(p, 0, 70, 95, 45); p[kGlide] = 12; p[kLegato] = 1; p[kTrack] = 20; p[kVelCut] = 25; p[kVelVca] = 15;
+            p[kWheelCut] = 40; p[kWheelWave] = 25; p[kAtCut] = 20;
+            modSrc(p, 0, 0, 66, kSqr_, 50, true, true); modTo(p, 0, dWave, -16);          // 1/8 octave pulse
+            modSrc(p, 1, 0, 14, kTri_, 50, false, true); modTo(p, 1, dCut, 10);
+            drift(p, 4); });
+        program("Triton Reed", [&](P& p) {       // woody reed bass: triangle + square, a breathy filter-FM blip on each
+            p[kVolume] = lv[n++];                  // note, legato glide
+            p[kWave] = 30; p[kTune2] = 0.04f; p[kCutoff] = 600; p[kReson] = 25; p[kEgLevel] = 30; fEnv(p, 10, 60, 40, 50);
+            aEnv(p, 5, 68, 90, 47); p[kGlide] = 15; p[kLegato] = 1; p[kTrack] = 40; p[kVelCut] = 35; p[kVelVca] = 20;
+            p[kWheelCut] = 30; p[kWheelWave] = 20; p[kAtCut] = 25;
+            modSrc(p, 0, 1, 0, 48, 0, true, false); modTo(p, 0, dFfm, 20);                // the blip
+            modSrc(p, 1, 0, 26, kTri_, 50, false, true); modTo(p, 1, dWave, 6);
+            drift(p, 5); });
+        program("Cyclops Stomp", [&](P& p) {     // folded bass: one eye, one fist; the fold grows on each attack and
+            p[kVolume] = lv[n++];                  // the filter breathes in half notes
+            p[kWave] = 83; p[kCutoff] = 700; p[kReson] = 20; p[kEgLevel] = 35; fEnv(p, 0, 58, 25, 50);
+            aEnv(p, 0, 68, 90, 45); p[kTrack] = 30; p[kVelCut] = 40; p[kVelVca] = 20; p[kWheelCut] = 30; p[kWheelWave] = 0;
+            p[kAtCut] = 20; press(p, kDestCutoff, 40);
+            drive(p, kFold, 30, 75, 55);
+            modSrc(p, 0, 1, 0, 52, 0, true, false); custom(p, 0, 0, cF11, 25);             // more fold on the attack
+            modSrc(p, 1, 0, 38, kTri_, 50, true, true); modTo(p, 1, dCut, 10);
+            drift(p, 4); });
+        // leads
+        program("Icarus Scoop", [&](P& p) {      // soul lead: each note scoops up a semitone into pitch, delayed
+            p[kVolume] = lv[n++];                  // vibrato, a dotted-1/8 echo
+            p[kWave] = 67; p[kTune2] = 0.08f; p[kCutoff] = 1500; p[kReson] = 20; p[kEgLevel] = 25; fEnv(p, 0, 62, 50, 55);
+            aEnv(p, 0, 70, 95, 52); p[kGlide] = 10; p[kTrack] = 50; p[kVelCut] = 30; p[kVelVca] = 20;
+            p[kWheelCut] = 20; p[kWheelWave] = 0; p[kAtCut] = 20;
+            vibrato(p, 0.8f, 18);
+            modSrc(p, 1, 1, 0, 45, 0, true, false); modTo(p, 1, dCV, -100.0f / 24.0f);   // the scoop, from a semitone under
+            drift(p, 5);
+            echo(p, kPing, 57, 57, 35, 40, 18); });
+        program("Orpheus Song", [&](P& p) {      // singing lead: square into a resonant filter, a vowel wah that fades in
+            p[kVolume] = lv[n++];                  // while the note is held, vibrato, soft room
+            p[kWave] = 50; p[kCutoff] = 900; p[kReson] = 55; p[kEgLevel] = 20; fEnv(p, 20, 64, 50, 55);
+            aEnv(p, 10, 70, 95, 55); p[kGlide] = 8; p[kTrack] = 60; p[kVelCut] = 25; p[kVelVca] = 20;
+            p[kWheelCut] = 20; p[kWheelWave] = 0; p[kAtCut] = 25; press(p, kDestCutoff, 45);
+            vibrato(p, 0.6f, 15);
+            modSrc(p, 1, 0, 50, kTri_, 75, true, true); modTo(p, 1, dCut, 12);           // the wah, 1/4, fading in
+            drift(p, 4);
+            verb(p, kSoft, 10, 45, 45, 60, 18); });
+        program("Daedalus Wings", [&](P& p) {    // harmony lead: a saw doubled an octave and a fifth up by the pitch
+            p[kVolume] = lv[n++];                  // shifter, vibrato, a 1/4 ping-pong
+            p[kWave] = 83; p[kCutoff] = 1700; p[kReson] = 15; p[kEgLevel] = 20; fEnv(p, 0, 62, 50, 55);
+            aEnv(p, 0, 70, 95, 52); p[kTrack] = 50; p[kVelCut] = 30; p[kVelVca] = 20; p[kWheelCut] = 20; p[kWheelWave] = 0;
+            p[kAtCut] = 20;
+            vibrato(p, 0.7f, 15);
+            chorus(p, kPitch, 100, 79.2f, 45, 0, 35);                                     // +12 and +7
+            modSrc(p, 1, 0, 14, kTri_, 50, false, true); modTo(p, 1, dFx2, 15);           // the harmony swells, 2 bars
+            drift(p, 4);
+            echo(p, kPing, 63, 63, 30, 40, 15); });
+        program("Eris Unison", [&](P& p) {       // wide detuned lead: two saws drifting apart and back, ensemble, a
+            p[kVolume] = lv[n++];                  // dotted-1/8 echo
+            p[kWave] = 100; p[kTune2] = 0.18f; p[kCutoff] = 1900; p[kReson] = 10; p[kEgLevel] = 20; fEnv(p, 0, 62, 55, 55);
+            aEnv(p, 0, 70, 95, 52); p[kGlide] = 8; p[kTrack] = 50; p[kVelCut] = 30; p[kVelVca] = 20;
+            p[kWheelCut] = 30; p[kWheelWave] = 0; p[kAtCut] = 20;
+            modSrc(p, 0, 0, 14, kTri_, 50, false, true); modTo(p, 0, dCV2, 0.5f);         // the detune breathes, 2 bars
+            chorus(p, kEnsemble, 45, 40, 95, 0, 30);
+            echo(p, kPing, 57, 57, 30, 40, 15);
+            drift(p, 5); });
+        program("Pan Pipes", [&](P& p) {         // breathy pipe: triangle, a soft attack, filter-FM breath that wanders,
+            p[kVolume] = lv[n++];                  // delayed vibrato, a soft room
+            p[kWave] = 17; p[kCutoff] = 2200; p[kReson] = 10; p[kEgLevel] = 15; fEnv(p, 30, 62, 60, 55);
+            aEnv(p, 30, 68, 95, 56); p[kTrack] = 60; p[kVelCut] = 20; p[kVelVca] = 30; p[kWheelCut] = 20; p[kWheelWave] = 0;
+            p[kAtCut] = 20; press(p, kDestVca, 35);
+            vibrato(p, 0.9f, 12);
+            modSrc(p, 1, 2, 70, 60, 100, false, false); modTo(p, 1, dFfm, 8);            // breath
+            drift(p, 3);
+            verb(p, kSoft, 15, 50, 45, 65, 22); });
+        // keys and plucks
+        program("Calliope Harp", [&](P& p) {     // POLY harp: plucked triangle + square, bright with velocity, an 1/8
+            p[kVolume] = lv[n++];                  // ping-pong whose feedback swells over 2 bars
+            p[kPoly] = 1; p[kWave] = 28; p[kTune2] = 12.02f; p[kCutoff] = 1600; p[kVcaLvl] = 100; p[kReson] = 10; p[kEgLevel] = 35;
+            fEnv(p, 0, 62, 0, 62); aEnv(p, 0, 74, 0, 70); p[kTrack] = 70; p[kVelCut] = 45; p[kVelVca] = 35;
+            p[kWheelCut] = 30; p[kWheelWave] = 25; p[kAtCut] = 20;
+            modSrc(p, 0, 0, 14, kTri_, 50, false, true); custom(p, 0, 0, cF33, 12);        // echo feedback, 2 bars
+            drift(p, 4);
+            echo(p, kPing, 43, 43, 40, 40, 24); });
+        program("Thalia Mallet", [&](P& p) {     // POLY wooden mallet: a short FM knock an octave up, a dry decay, a
+            p[kVolume] = lv[n++];                  // soft room; the knock softens over 4 bars and back
+            p[kPoly] = 1; p[kWave] = 6; p[kTune2] = 12.0f; p[kCutoff] = 2600; p[kVcaLvl] = 100; p[kReson] = 10; p[kEgLevel] = 20;
+            fEnv(p, 0, 58, 0, 56); aEnv(p, 0, 66, 0, 62); p[kTrack] = 70; p[kVelCut] = 40; p[kVelVca] = 40;
+            p[kWheelCut] = 30; p[kWheelWave] = 30; p[kAtCut] = 15;
+            press(p, kDestWave, 40); slide(p, kDestCutoff, 40);
+            modSrc(p, 0, 1, 0, 40, 0, true, false); modTo(p, 0, dWave, 10);              // the knock
+            modSrc(p, 1, 0, 8, kTri_, 50, false, true); modTo(p, 1, dWave, 6);
+            verb(p, kSoft, 5, 40, 40, 60, 22); });
+        program("Euterpe Clav", [&](P& p) {      // POLY funky clav: a thin pulse through a high-pass, a quick resonant
+            p[kVolume] = lv[n++];                  // snap, a phaser turning over 2 bars
+            p[kPoly] = 1; p[kWave] = 50; p[kTune2] = 0.04f; p[kCutoff] = 1200; p[kVcaLvl] = 100; p[kReson] = 40; p[kEgLevel] = 40;
+            fEnv(p, 0, 54, 15, 50); aEnv(p, 0, 64, 40, 52); p[kTrack] = 60; p[kVelCut] = 55; p[kVelVca] = 35;
+            p[kWheelCut] = 30; p[kWheelWave] = 30; p[kAtCut] = 25; p[kHpfCut] = 20;
+            chorus(p, kPhaser, 0, 55, 50, 40, 35);
+            modSrc(p, 0, 0, 14, kTri_, 50, false, true); custom(p, 0, 0, cF22, 8);        // the phaser's speed sways
+            drift(p, 3); });
+        program("Clio Bells", [&](P& p) {        // POLY bells: FM two octaves up, a long ring, a slow shimmer, a grain
+            p[kVolume] = lv[n++];                  // cloud an octave up blooming behind them
+            p[kPoly] = 1; p[kWave] = 2; p[kTune2] = 24.0f; p[kCutoff] = 4000; p[kVcaLvl] = 100; p[kReson] = 5; p[kEgLevel] = 10;
+            fEnv(p, 0, 70, 20, 70); aEnv(p, 0, 80, 0, 78); p[kTrack] = 60; p[kVelCut] = 35; p[kVelVca] = 35;
+            p[kWheelCut] = 20; p[kWheelWave] = 40; p[kAtCut] = 15;
+            press(p, kDestFx3, 40); slide(p, kDestWave, 40);
+            modSrc(p, 0, 0, 30, kTri_, 50, false, false); modTo(p, 0, dCV2, 0.3f);        // shimmer
+            modSrc(p, 1, 1, 0, 70, 0, true, false); modTo(p, 1, dWave, 8);               // a brighter strike
+            verb(p, kCloud, 30, 60, 45, 79.2f, 28); });
+        // pads
+        program("Hyperion Shimmer", [&](P& p) {  // POLY shimmer pad: saws whose echo climbs octaves through the pitch
+            p[kVolume] = lv[n++];                  // shifter, a big hall, the shimmer rising and falling over 4 bars
+            p[kPoly] = 1; p[kWave] = 92; p[kTune2] = 0.1f; p[kCutoff] = 1400; p[kReson] = 10; p[kEgLevel] = 0;
+            aEnv(p, 65, 75, 100, 82); p[kTrack] = 40; p[kVelCut] = 15; p[kVelVca] = 20; p[kWheelCut] = 30; p[kWheelWave] = 25;
+            p[kAtCut] = 25; press(p, kDestCutoff, 50); slide(p, kDestFx3, 50);
+            chorus(p, kPitch, 100, 100, 60, 45, 25);                                      // +12 with feedback
+            modSrc(p, 0, 0, 8, kTri_, 50, false, true); modTo(p, 0, dFx2, 18);
+            modSrc(p, 1, 0, 11, kTri_, 50, false, false); modTo(p, 1, dCut, 6);
+            verb(p, kLarge, 15, 80, 60, 60, 40);
+            drift(p, 6); });
+        program("Lethe Choir", [&](P& p) {       // POLY choir: square + saw through a high resonance, the vowel drifting
+            p[kVolume] = lv[n++];                  // at random, ensemble and a hall
+            p[kPoly] = 1; p[kWave] = 67; p[kTune2] = 0.08f; p[kCutoff] = 850; p[kReson] = 62; p[kEgLevel] = 5;
+            aEnv(p, 60, 75, 100, 78); p[kTrack] = 20; p[kVelCut] = 10; p[kVelVca] = 20; p[kWheelCut] = 30; p[kWheelWave] = 30;
+            p[kAtCut] = 25; press(p, kDestCutoff, 45); slide(p, kDestReso, 40);
+            modSrc(p, 0, 2, 22, 90, 100, false, false); modTo(p, 0, dCut, 14);           // the vowel
+            modSrc(p, 1, 0, 73.5f, kTri_, 80, true, false); modTo(p, 1, dCV, 0.5f);      // a voice-like vibrato
+            chorus(p, kEnsemble, 60, 35, 95, 0, 40);
+            verb(p, kLarge, 12, 70, 55, 62, 38); });
+        program("Asteria Strings", [&](P& p) {   // POLY string section: bright saws, a bowed attack, ensemble, delayed
+            p[kVolume] = lv[n++];                  // vibrato, the tone moving slowly between sections
+            p[kPoly] = 1; p[kWave] = 100; p[kTune2] = 0.07f; p[kCutoff] = 2400; p[kReson] = 5; p[kEgLevel] = 10; fEnv(p, 50, 70, 70, 70);
+            aEnv(p, 55, 72, 100, 72); p[kTrack] = 50; p[kVelCut] = 25; p[kVelVca] = 30; p[kWheelCut] = 30; p[kWheelWave] = 0;
+            p[kAtCut] = 30; press(p, kDestCutoff, 50); slide(p, kDestWave, 40); p[kHpfCut] = 15;
+            vibrato(p, 1.2f, 10);
+            modSrc(p, 1, 0, 17, kTri_, 50, false, false); modTo(p, 1, dWave, 6);
+            chorus(p, kEnsemble, 65, 45, 100, 0, 45);
+            verb(p, kLarge, 18, 65, 50, 62, 30);
+            drift(p, 6); });
+        program("Boreas Wind", [&](P& p) {       // POLY dark wind pad: resonant saws, a slow random gust on cutoff and
+            p[kVolume] = lv[n++];                  // resonance, a barber-pole phaser, reversed grains in the space
+            p[kPoly] = 1; p[kWave] = 83; p[kTune2] = 0.15f; p[kCutoff] = 500; p[kReson] = 50; p[kEgLevel] = 0;
+            aEnv(p, 75, 75, 100, 85); p[kTrack] = 30; p[kVelCut] = 10; p[kVelVca] = 15; p[kWheelCut] = 40; p[kWheelWave] = 20;
+            p[kAtCut] = 30; press(p, kDestReso, 40); slide(p, kDestCutoff, 50);
+            modSrc(p, 0, 2, 18, 95, 100, false, false); modTo(p, 0, dCut, 26); custom(p, 0, 0, cRes, 10);   // the gusts
+            chorus(p, kPhaser, 0, 40, 60, 55, 40);
+            verb(p, kCloud, 25, 75, 55, 25, 38); });
+        // rhythm and sequence
+        program("Hermes Ripple", [&](P& p) {     // POLY: hold a chord and it ripples up an octave and a fifth in 1/16s,
+            p[kVolume] = lv[n++];                  // a pluck into a dotted-1/8 ping-pong
+            p[kPoly] = 1; p[kWave] = 55; p[kTune2] = 0.05f; p[kCutoff] = 1300; p[kVcaLvl] = 100; p[kReson] = 20; p[kEgLevel] = 30;
+            fEnv(p, 0, 58, 20, 55); aEnv(p, 0, 70, 80, 60); p[kTrack] = 60; p[kVelCut] = 35; p[kVelVca] = 25;
+            p[kWheelCut] = 40; p[kWheelWave] = 25; p[kAtCut] = 20;
+            seq(p, 0, {0, 12, 7, 12, 0, 19, 12, 7});
+            modSrc(p, 1, 0, 9, kTri_, 50, false, true); modTo(p, 1, dCut, 12);
+            chorus(p, kChorus, 30, 40, 80, 0, 20);
+            echo(p, kPing, 57, 57, 35, 45, 18); });
+        program("Moirai Thread", [&](P& p) {     // rolling bass: hold a note, a 1/16 roll with accents in threes over
+            p[kVolume] = lv[n++];                  // the bar (a 3-against-4), the filter over 4 bars
+            p[kWave] = 67; p[kTune2] = 0.05f; p[kCutoff] = 450; p[kReson] = 35; p[kEgLevel] = 15; fEnv(p, 0, 60, 50, 50);
+            aEnv(p, 0, 70, 100, 45); p[kTrack] = 30; p[kVelCut] = 25; p[kVelVca] = 15; p[kWheelCut] = 40; p[kWheelWave] = 0;
+            p[kAtCut] = 25; press(p, kDestCutoff, 40);
+            {
+                const float pat[3] = {0, 70, 45};                                          // how far each 1/16 is shut
+                for (int k = 0; k < 3; ++k) p[(size_t)modParam(0, mStep0 + k)] = pat[k];
+                modSrc(p, 0, 3, 2.0f * 100.0f / 15.0f, 0, 50, true, true); modTo(p, 0, dVca, -90); modTo(p, 0, dCut, -30);
+            }
+            modSrc(p, 1, 0, 9, kTri_, 50, false, true); modTo(p, 1, dCut, 14);
+            drift(p, 4); });
+        program("Echo Cave", [&](P& p) {         // POLY dub chord: a short stab into a long 1/4 dotted echo whose tone
+            p[kVolume] = lv[n++];                  // darkens and brightens over 2 bars and whose feedback swells over 4
+            p[kPoly] = 1; p[kWave] = 67; p[kTune2] = 0.08f; p[kCutoff] = 900; p[kVcaLvl] = 100; p[kReson] = 30; p[kEgLevel] = 30;
+            fEnv(p, 0, 56, 0, 52); aEnv(p, 0, 62, 0, 56); p[kTrack] = 40; p[kVelCut] = 35; p[kVelVca] = 25; p[kHpfCut] = 25;
+            p[kWheelCut] = 40; p[kWheelWave] = 25; p[kAtCut] = 20; press(p, kDestFx3, 40);
+            chorus(p, kChorus, 30, 30, 90, 0, 20);
+            echo(p, kPing, 75, 75, 55, 35, 35);                                           // 1/4 dotted
+            modSrc(p, 0, 0, 14, kTri_, 50, false, true); custom(p, 0, 0, cF34, 20);        // the echo's tone
+            modSrc(p, 1, 0, 8, kTri_, 50, false, true); custom(p, 1, 0, cF33, 10); });     // its feedback
         (void)n;
     }
 
