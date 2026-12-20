@@ -127,6 +127,7 @@ drives and restart the MPC. MooPhon is an instrument: it does not run on the MPC
 
 | Version | Where | MPC version | Date |
 |---|---|---|---|
+| 1.3.1 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.3.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.2.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.1.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
