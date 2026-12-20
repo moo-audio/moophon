@@ -7,7 +7,7 @@ Notes for an agent picking up this repo. What the plugin is and why it is built 
 
 ## Layout
 
-The SDK (MPC Plugin Builder SDK) sits next to this repo: `../sdk/mpcsdk`. `../claw-chain` (Claw Chain, its own repo) is another
+The SDK (MPC Plugin Builder SDK) sits next to this repo: `../sdk/mpcsdk`. `../clawchain` (Claw Chain, its own repo) is another
 plugin of ours, kept as a reference; don't change it from here.
 
 ## Build and check
