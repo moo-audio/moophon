@@ -2,6 +2,13 @@
   {
     "id": "moophon",
     "version": "1.4.0",
+    "device": "MPC One (Gen1)",
+    "firmware": "3.11.0",
+    "date": "2026-12-20"
+  },
+  {
+    "id": "moophon",
+    "version": "1.4.0",
     "device": "MPC Live III (Gen2)",
     "firmware": "3.11.0",
     "date": "2026-12-20"

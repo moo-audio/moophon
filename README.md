@@ -128,6 +128,7 @@ drives and restart the MPC. MooPhon is an instrument: it does not run on the MPC
 | Version | Where | MPC version | Date |
 |---|---|---|---|
 | 1.4.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
+| 1.4.0 | MPC One (Gen1), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.3.2 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.3.1 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.3.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
@@ -135,9 +136,9 @@ drives and restart the MPC. MooPhon is an instrument: it does not run on the MPC
 | 1.1.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-20 |
 | 1.0.0 | MPC Live III (Gen2), standalone | MPC OS 3.11.0 | 2026-12-19 |
 
-Gen1 MPCs (MPC One, Live, Live II, X, Force) load the 32-bit build, which was built and tested in the SDK's host
-simulator but not yet on a Gen1 device. `tested.json` at the root of the repo is the same record for the Open MPC
-catalog.
+Gen1 MPCs (MPC One, Live, Live II, X, Force) load the 32-bit build: tested on an MPC One from 1.4.0. Gen2 was tested
+on an MPC Live III. Other models of the same generation load the same build but were not tried. `tested.json` at the
+root of the repo is the same record for the Open MPC catalog.
 
 ## Open MPC catalog
 
