@@ -150,4 +150,4 @@ build: the catalog repackages it for Gen1 (armv7) and Gen2 (aarch64) itself.
 
 ## License
 
-MIT, see `LICENSE`. All code, DSP and artwork are original; the panel art in `art-src/` is the author's own design.
+MIT, see `LICENSE` (a copy ships in the plugin folder as `Content/LICENSE`). All code, DSP and artwork are original; the panel art in `art-src/` is the author's own design.
