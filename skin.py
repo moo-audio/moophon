@@ -1093,8 +1093,8 @@ NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # ---- the MPE VIEW tab -------------------------------------------------------------------------------------------
 # Every MPE control on one page, round one big live pad. The pad shows the newest held note: where it is pressed
-# (left to right its pitch bend, bottom to top its slide) and how hard (the spot grows and turns from teal to
-# yellow). The header holds MPE on / off, the zone, the channels and the two parameter locks; PRESS, SLIDE and BEND
+# (left to right its pitch bend, bottom to top its slide) and how hard (a soft round heat mark, no outline, that grows
+# to half the pad's height and turns from teal to yellow). The header holds MPE on / off, the zone, the channels and the two parameter locks; PRESS, SLIDE and BEND
 # each have a row: on / off and the live amount on the left, an arrow, then where it goes (a menu), how much (DEPTH)
 # and the destination's value as set (a white tick, SET) and as played now (the teal fill, NOW). BEND goes to pitch,
 # over its BEND RANGE. The plugin publishes the live values as read-only "Viz ..." parameters (MooPhon.cpp
@@ -1102,9 +1102,13 @@ NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 VIZ_CELLS = 9
 MV_PAD = (40, 104, 456, 456)               # x, y, w, h
 MV_PAD_IN = 52                             # the spot's centre stays this far inside the pad
-MV_BLOB, MV_BLOB_N = 112, 6                # the spot's picture and its pressure steps
+MV_MASK = (0, 14, 576, 628)                # around the pad (x0, y0, x1, y1): drawn over the spots (mv_padmask.png)
+MV_BLOB, MV_BLOB_N = 240, 21               # the spot's picture and its pressure steps
+MV_BLOB_R = (22, 120)                      # the spot's radius, lightest to hardest press: at its hardest it spans half
+                                           # the pad's height (456), its soft edge fading out by this radius
 MV_X0, MV_X1 = 528, 1248                   # the expression rows
 MV_ROWS = {"PRESS": 104, "SLIDE": 264, "BEND": 424}
+MV_ROW_TITLE = {"PRESS": "PRESS", "SLIDE": "Y AXIS", "BEND": "X AXIS"}   # the pad's axes; the MPE name under it
 MV_ROW_H = 144
 MV_R = 320                                 # in a row: where the destination's side starts
 MV_BAR = (MV_R, 78, 388, 22)               # in a row: the destination's bar
@@ -1260,18 +1264,21 @@ def save_mpe_view(P):
         px, py = -dy, dx
         d.polygon([(s(cx + 6 * dx), s(cy + 6 * dy)), (s(cx - 4 * dx + 5 * px), s(cy - 4 * dy + 5 * py)),
                    (s(cx - 4 * dx - 5 * px), s(cy - 4 * dy - 5 * py))], fill=GREY + (255,))
-    d.text((s(x0 + w / 2), s(y0 + h - 18)), "BEND", font=font(s(14), FONT_BOLD), fill=GREY + (255,), anchor="mm")
-    tri(x0 + w / 2 - 40, y0 + h - 18, -1, 0); tri(x0 + w / 2 + 40, y0 + h - 18, 1, 0)
-    d.text((s(x0 + 18), s(y0 + 22)), "SLIDE", font=font(s(14), FONT_BOLD), fill=GREY + (255,), anchor="lm")
-    tri(x0 + 78, y0 + 22, 0, -1)
+    # the axes by what they show (X: the note's bend, Y: its slide), so it is plain which way to move a finger
+    d.text((s(x0 + w / 2), s(y0 + h - 18)), "X AXIS", font=font(s(14), FONT_BOLD), fill=GREY + (255,), anchor="mm")
+    tri(x0 + w / 2 - 46, y0 + h - 18, -1, 0); tri(x0 + w / 2 + 46, y0 + h - 18, 1, 0)
+    d.text((s(x0 + 18), s(y0 + 22)), "Y AXIS", font=font(s(14), FONT_BOLD), fill=GREY + (255,), anchor="lm")
+    tri(x0 + 86, y0 + 22, 0, -1)
     # the rows
     for name, y in MV_ROWS.items():
         d.rounded_rectangle([s(MV_X0), s(y), s(MV_X1), s(y + MV_ROW_H - 8)], radius=s(14), fill=(30, 33, 37, 255),
                             outline=(62, 68, 74, 255), width=s(2))
         nx = MV_X0 + 24 if name == "BEND" else MV_X0 + 56      # PRESS and SLIDE have their on / off lamp first
-        d.text((s(nx), s(y + 28)), name, font=font(s(24)), fill=TEAL_LBL + (255,), anchor="lm")
-        sub = {"PRESS": "PRESSURE", "SLIDE": "UP / DOWN", "BEND": "LEFT / RIGHT"}[name]
-        d.text((s(nx + 100), s(y + 30)), sub, font=font(s(13), FONT_BOLD), fill=GREY + (255,), anchor="lm")
+        title = MV_ROW_TITLE[name]
+        d.text((s(nx), s(y + 28)), title, font=font(s(24)), fill=TEAL_LBL + (255,), anchor="lm")
+        sub = {"PRESS": "PRESSURE", "SLIDE": "SLIDE  UP / DOWN", "BEND": "BEND  LEFT / RIGHT"}[name]
+        sx = max(nx + 100, nx + font(24).getlength(title) + 14)
+        d.text((s(sx), s(y + 30)), sub, font=font(s(13), FONT_BOLD), fill=GREY + (255,), anchor="lm")
         ax = MV_X0 + 262                    # the arrow: the expression goes to the destination
         d.line([s(ax), s(y + 66), s(ax + 36), s(y + 66)], fill=YELLOW + (255,), width=s(3))
         d.polygon([(s(ax + 36), s(y + 58)), (s(ax + 50), s(y + 66)), (s(ax + 36), s(y + 74))], fill=YELLOW + (255,))
@@ -1296,25 +1303,37 @@ def save_mpe_view(P):
             chevron(MV_X0 + cx_ + cw_ - 20, y + cy_ + 40)
     save(bg.resize((W, H), Image.LANCZOS), "bg_%s.png" % slug(MPEV))
 
+    # what lies around the pad, drawn again over the spots: a hard press near an edge is cut off by the pad's rim, as
+    # a real press is, instead of spilling over the panel and the rows beside it
+    x0, y0, w, h = MV_PAD
+    mk = bg.resize((W, H), Image.LANCZOS).crop(MV_MASK)
+    hole = Image.new("L", (mk.width * S, mk.height * S), 255)
+    ImageDraw.Draw(hole).rounded_rectangle([s(x0 + 3 - MV_MASK[0]), s(y0 + 3 - MV_MASK[1]), s(x0 + w - 3 - MV_MASK[0]),
+                                            s(y0 + h - 3 - MV_MASK[1])], radius=s(19), fill=0)
+    mk.putalpha(hole.resize(mk.size, Image.LANCZOS))
+    save(mk, "mv_padmask.png")
+
     # pictures
+    # the spot: a soft heat mark, densest and lightest at its centre, fading to nothing at its edge (no outline); it
+    # grows with pressure and turns from teal to yellow
     blob = Image.new("RGBA", (MV_BLOB, MV_BLOB * MV_BLOB_N))
+    yy, xx = np.mgrid[0:MV_BLOB, 0:MV_BLOB].astype(np.float32) + 0.5
+    rr = np.hypot(xx - MV_BLOB / 2.0, yy - MV_BLOB / 2.0)
     for k in range(MV_BLOB_N):
         t = k / (MV_BLOB_N - 1.0)
-        col = tuple(int(TEAL[c] + (YELLOW[c] - TEAL[c]) * t) for c in range(3))
-        Q = 4
-        im = Image.new("RGBA", (MV_BLOB * Q, MV_BLOB * Q), (0, 0, 0, 0))
-        c = MV_BLOB * Q / 2.0
-        r = (10 + 22 * t) * Q
-        glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
-        ImageDraw.Draw(glow).ellipse([c - r * 1.6, c - r * 1.6, c + r * 1.6, c + r * 1.6], fill=col + (int(80 + 90 * t),))
-        im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(8 * Q)))
-        dd = ImageDraw.Draw(im)
-        dd.ellipse([c - r, c - r, c + r, c + r], fill=col + (255,))
-        dd.ellipse([c - r * 0.55, c - r * 0.55, c + r * 0.55, c + r * 0.55], fill=tuple(min(255, v + 50) for v in col) + (255,))
-        ring = r + (3 + 4 * t) * Q                      # the harder, the bolder the ring
-        dd.ellipse([c - ring, c - ring, c + ring, c + ring], outline=col + (255,), width=int((1.5 + 3 * t) * Q))
-        blob.paste(im.resize((MV_BLOB, MV_BLOB), Image.LANCZOS), (0, k * MV_BLOB))
+        col = np.array([TEAL[c] + (YELLOW[c] - TEAL[c]) * t for c in range(3)], np.float32)
+        R = MV_BLOB_R[0] + (MV_BLOB_R[1] - MV_BLOB_R[0]) * t
+        u = np.clip(rr / R, 0.0, 1.0)
+        a = np.exp(-0.6 * u * u) * (1.0 - u * u) ** 1.2            # a wide soft dome, brought to exactly 0 at R
+        hot = np.exp(-6.0 * u * u)[..., None]                       # the core runs lighter, like the warmest spot
+        rgb = col * (1.0 - 0.45 * hot) + np.array([255.0, 250.0, 230.0], np.float32) * 0.45 * hot
+        frame = np.dstack([rgb, (240.0 * a)[..., None]]).clip(0, 255).astype(np.uint8)
+        blob.paste(Image.fromarray(frame, "RGBA"), (0, k * MV_BLOB))
     save(blob, "mv_blob.png")
+    # the left column's spot would start left of the screen: the same strip with that part cut off
+    cut = int(math.ceil(MV_BLOB / 2.0 - mv_cell_centre(0, 0)[0]))
+    if cut > 0:
+        save(blob.crop((cut, 0, MV_BLOB, blob.height)), "mv_blob_l.png")
     notes = ["-"] + ["%s%d" % (NOTE_NAMES[n % 12], n // 12 - 2) for n in range(128)]
     save(text_strip(notes, 110, 40, 30, WHITE_TXT, FONT_BLACK, "r"), "mv_note.png")
     save(text_strip(["%d%%" % v for v in range(101)], 130, 44, 36, WHITE_TXT, FONT_BLACK), "mv_pct.png")
@@ -1336,7 +1355,7 @@ def save_mpe_view(P):
     for name in ("PRESS", "SLIDE"):
         im = Image.new("RGBA", (MV_X1 - OFF_X, MV_ROW_H - 8), (0, 0, 0, 0))
         ImageDraw.Draw(im).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=14, fill=(24, 26, 30, 236))
-        ImageDraw.Draw(im).text((im.width / 2, im.height / 2), name + " IS OFF", font=font(22, FONT_BOLD), fill=GREY + (255,), anchor="mm")
+        ImageDraw.Draw(im).text((im.width / 2, im.height / 2), MV_ROW_TITLE[name] + " IS OFF", font=font(22, FONT_BOLD), fill=GREY + (255,), anchor="mm")
         save(im, "mv_off_%s.png" % name.lower())
     COVER = (MV_X0, MV_ROWS["PRESS"] - 4, MV_X1 - MV_X0, MV_ROWS["BEND"] + MV_ROW_H - MV_ROWS["PRESS"])
     im = Image.new("RGBA", COVER[2:], (0, 0, 0, 0))
@@ -1407,16 +1426,20 @@ def save_mpe_view(P):
                 for h in ("Data", "Lock")]
         defs.append(("mooMvOn_%s" % name.replace(" ", "_"), mv_local([child + ((0, 0, w_, h_),)], w_, h_, acts)))
         return c
-    e.append(mpe_on_control("mpe off cover", ("cover", "Image", {"version": 2, "imageType": "Regular", "colour": "0",
-                                                                 "image": "mv_mpe_off.png"}),
-                            bounds(*COVER, focus="No", cond="IndexedEnabling/0/2/%s" % P["MPE On"])))
     pos = P["Viz Pos"]
     for i in range(VIZ_CELLS):
         for j in range(VIZ_CELLS):
             cx, cy = mv_cell_centre(i, j)
-            e.append(pic("spot %d %d" % (i, j), "mv_blob.png", MV_BLOB_N, P["Viz Press"], int(round(cx - MV_BLOB / 2.0)),
-                         int(round(cy - MV_BLOB / 2.0)), MV_BLOB, MV_BLOB,
+            bx = int(round(cx - MV_BLOB / 2.0))
+            f, bw = ("mv_blob_l.png", MV_BLOB + bx) if bx < 0 else ("mv_blob.png", MV_BLOB)
+            e.append(pic("spot %d %d" % (i, j), f, MV_BLOB_N, P["Viz Press"], max(bx, 0),
+                         int(round(cy - MV_BLOB / 2.0)), bw, MV_BLOB,
                          "IndexedEnabling/%d/%d/%s" % (1 + i * VIZ_CELLS + j, VIZ_CELLS * VIZ_CELLS + 1, pos)))
+    e.append(pic("pad rim", "mv_padmask.png", 1, None, MV_MASK[0], MV_MASK[1], MV_MASK[2] - MV_MASK[0], MV_MASK[3] - MV_MASK[1]))
+    # the cover over the rows with MPE off: above the pad's rim, which reaches into the rows' left edge
+    e.append(mpe_on_control("mpe off cover", ("cover", "Image", {"version": 2, "imageType": "Regular", "colour": "0",
+                                                                 "image": "mv_mpe_off.png"}),
+                            bounds(*COVER, focus="No", cond="IndexedEnabling/0/2/%s" % P["MPE On"])))
     x0, y0, w, h = MV_PAD
     e.append(pic("note", "mv_note.png", 129, P["Viz Note"], x0 + w - 126, y0 + 10, 110, 40))
     for name, y in MV_ROWS.items():
