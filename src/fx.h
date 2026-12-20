@@ -104,15 +104,22 @@ class Fx1
 public:
     enum Type { HardClip, Foldback, SCurve, TriClip, Shred, Bitcrush, kNumTypes };
 
-    void prepare(float sr) { sr_ = sr; for (auto& h : hpf_) h.setSampleRate(sr); reset(); }
-    void reset() { for (auto& h : hpf_) h.reset(); held_[0] = held_[1] = 0.0f; count_ = 0; dc_[0].reset(); dc_[1].reset(); }
+    void prepare(float sr)
+    {
+        sr_ = sr; for (auto& h : hpf_) h.setSampleRate(sr);
+        hpfFadeK_ = 1.0f - std::exp(-1.0f / (0.01f * sr));       // the HPF fades in / out over ~10 ms
+        reset();
+    }
+    void reset() { for (auto& h : hpf_) h.reset(); hpfFade_ = 0.0f; held_[0] = held_[1] = 0.0f; count_ = 0; dc_[0].reset(); dc_[1].reset(); }
 
     // cut, res, gain, lvl, mix: 0..1
     void set(int type, float cut, float res, float gain, float lvl, float mix)
     {
         type_ = type;
+        // HPF CUT at 0 is off. A modulator can move it across 0 (Gaia Rumble's RANDOM): switching it in or out at once
+        // steps the signal (a click), so the filter fades in and out and keeps running while it fades.
         hpfOn_ = cut > 0.005f;
-        if (hpfOn_) for (auto& h : hpf_) h.set(logMap(cut, 20.0f, 20000.0f), 0.8f * res);   // resonant, no self-osc
+        for (auto& h : hpf_) h.set(logMap(std::fmax(cut, 0.005f), 20.0f, 20000.0f), 0.8f * res);   // resonant, no self-osc
         mix_ = mpc::clamp(mix, 0.0f, 1.0f);
         if (type_ == Bitcrush)
         {
@@ -131,7 +138,14 @@ public:
 
     void process(float& l, float& r)
     {
-        if (hpfOn_) { l = hpf_[0].process(l, SVF::Mode::Highpass); r = hpf_[1].process(r, SVF::Mode::Highpass); }
+        if (hpfOn_ || hpfFade_ > 0.0f)
+        {
+            hpfFade_ += hpfFadeK_ * ((hpfOn_ ? 1.0f : 0.0f) - hpfFade_);
+            if (hpfFade_ > 0.9999f) hpfFade_ = 1.0f;
+            const float hl = hpf_[0].process(l, SVF::Mode::Highpass), hr = hpf_[1].process(r, SVF::Mode::Highpass);
+            l += (hl - l) * hpfFade_; r += (hr - r) * hpfFade_;
+            if (!hpfOn_ && hpfFade_ < 1.0e-4f) { hpfFade_ = 0.0f; for (auto& h : hpf_) h.reset(); }   // faded out: start clean next time
+        }
         if (mix_ <= 0.0f) return;
         float wl, wr;
         if (type_ == Bitcrush)
@@ -175,6 +189,7 @@ private:
     int type_ = SCurve;
     SVF hpf_[2];
     bool hpfOn_ = false;
+    float hpfFade_ = 0.0f, hpfFadeK_ = 0.002f;
     float drive_ = 1.0f, wetGain_ = 1.0f, mix_ = 0.0f, steps_ = 128.0f;
     int hold_ = 1, count_ = 0;
     float held_[2] = {0, 0};

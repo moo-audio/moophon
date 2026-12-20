@@ -38,7 +38,10 @@ VCO2 ─┘        ▲                  ▲  ▲      ▲              (dist)  (
 - FILTER ENV and AMP ENV: ADSR each [doc]. FILTER TIME and AMP TIME scale all four stages from 10x slower to
   6x faster [doc].
 - VCA LVL (preset level), VCO LVL (oscillator level into the filter), GLIDE, LEGATO, VCF TRACK, VCF FFM [doc].
-- Digital 2-pole resonant HPF after the VCA, 20 Hz .. 20 kHz, CUT 0 = bypass, no self-oscillation [doc].
+  VCA LVL and VEL>VCA reach the voice through a 5 ms smoother, so a new note's velocity on a sounding voice (mono
+  note change, a key released back to a held note, a stolen poly voice) never steps the level (a click). [ours]
+- Digital 2-pole resonant HPF after the VCA, 20 Hz .. 20 kHz, CUT 0 = bypass, no self-oscillation [doc]. It fades
+  in and out over ~10 ms when CUT (with modulation) crosses 0, so a modulated HPF never clicks in or out. [ours]
 - VOLUME: master level, not stored in programs on the reference [doc]; in the plugin it is parameter 0.
 
 ## 2. Modulators M1, M2, M3 [doc]

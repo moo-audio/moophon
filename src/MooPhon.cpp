@@ -198,9 +198,10 @@ struct Voice
     Spread spread;
     ADSR amp, filt;
     Smoother glide, press, slide, vca;
+    Smoother gain;      // velocity and VCA LVL: a new note's velocity on a sounding voice must not step the level
     int note = -1, channel = 0;
     float velocity = 1.0f, filtLevel = 0.0f;
-    bool held = false, sustained = false;
+    bool held = false, sustained = false, snapGain = true;
     uint32_t age = 0;
     Ctl c{};
 
@@ -211,13 +212,13 @@ struct Voice
         filter.setSampleRate(sr);
         amp.setSampleRate(sr); filt.setSampleRate(sr);
         press.setTime(15.0f, sr); slide.setTime(15.0f, sr);
-        vca.setTime(3.0f, sr);
+        vca.setTime(3.0f, sr); gain.setTime(5.0f, sr);
     }
     void reset()
     {
         amp.reset(); filt.reset(); filter.reset(); drive.reset();
         note = -1; channel = 0; velocity = 1.0f; filtLevel = 0.0f; held = sustained = false; age = 0; c = Ctl{};
-        glide.snap(60.0f); press.snap(0.0f); slide.snap(0.0f); vca.snap(0.0f);
+        glide.snap(60.0f); press.snap(0.0f); slide.snap(0.0f); vca.snap(0.0f); gain.snap(0.0f); snapGain = true;
     }
     // Analogue VCOs run free: a new note starts wherever the oscillators happen to be. VCO1's square and saw
     // share one core, as do VCO2's triangle and saw.
@@ -226,6 +227,7 @@ struct Voice
         const float p1 = r.uni(), p2 = r.uni();
         sq1.resetPhase(p1); saw1.resetPhase(p1); tri2.resetPhase(p2); saw2.resetPhase(p2);
         filter.reset(); drive.reset();
+        snapGain = true;    // from silence: the first control tick sets the level at once (no slowed attack)
     }
     void release() { amp.noteOff(); filt.noteOff(); }
 };
@@ -1711,6 +1713,7 @@ private:
             // the VCA opens only with a note: a modulator on VCA, free-running or KEY, shapes the note and never sounds
             // the voice on its own (no drone without a key)
             c.amp = vcaLvl * (1.0f - velVca * (1.0f - v.velocity));
+            if (v.snapGain) { v.gain.snap(c.amp); v.snapGain = false; } else v.gain.setTarget(c.amp);
             v.filt.set(fA, fD, fS, fR);
             v.amp.set(aA, aD, aS, aR);
         }
@@ -2060,7 +2063,7 @@ private:
                 // VCO LVL drives the filter input: clean up to about 50 %, then the mix saturates, as an analogue
                 // mixer overdriving the filter's input stage does
                 const float y = v.filter.process(v.drive.process(mix * 0.5f * c.vcoGain), c.ffm * t2);
-                sum += 1.98f * y * g * c.amp;     // 1.8, plus 0.8 dB back for what the input drive rounds off
+                sum += 1.98f * y * g * v.gain.process();     // 1.8, plus 0.8 dB back for what the input drive rounds off
             }
             float l = sum * polyGain, r = l;
             fx1_.process(l, r);
